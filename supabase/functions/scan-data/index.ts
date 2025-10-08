@@ -390,18 +390,35 @@ async function fetchRSS(url: string): Promise<any> {
   try {
     const response = await fetch(url);
     const text = await response.text();
-    
+
     const titleMatch = text.match(/<title>(.+?)<\/title>/);
     const linkMatch = text.match(/<link>(.+?)<\/link>/);
-    const itemMatches = text.match(/<item>[\s\S]*?<\/item>/g);
-    
+    const itemMatches = text.match(/<item>[\s\S]*?<\/item>/g) || text.match(/<entry>[\s\S]*?<\/entry>/g);
+
+    const items = [];
+    if (itemMatches) {
+      for (const item of itemMatches.slice(0, 10)) {
+        const itemTitle = item.match(/<title>(.+?)<\/title>/)?.[1];
+        const itemLink = item.match(/<link[^>]*>(.+?)<\/link>/)?.[1] || item.match(/href="([^"]+)"/)?.[1];
+        const itemDesc = item.match(/<description>(.+?)<\/description>/)?.[1] || item.match(/<summary>(.+?)<\/summary>/)?.[1];
+        const itemDate = item.match(/<pubDate>(.+?)<\/pubDate>/)?.[1] || item.match(/<published>(.+?)<\/published>/)?.[1];
+
+        items.push({
+          title: itemTitle?.replace(/<!\[CDATA\[|\]\]>/g, '').substring(0, 200),
+          link: itemLink,
+          description: itemDesc?.replace(/<!\[CDATA\[|\]\]>|<[^>]*>/g, '').substring(0, 300),
+          date: itemDate,
+        });
+      }
+    }
+
     return {
-      title: titleMatch?.[1] || 'RSS Feed',
+      title: titleMatch?.[1]?.replace(/<!\[CDATA\[|\]\]>/g, '') || 'RSS Feed',
       link: linkMatch?.[1] || url,
-      items: itemMatches?.length || 0,
-      raw: text.substring(0, 1000),
+      itemCount: itemMatches?.length || 0,
+      items: items,
     };
-  } catch (error) {
+  } catch (error: any) {
     throw new Error(`RSS fetch failed: ${error.message}`);
   }
 }
@@ -411,15 +428,38 @@ async function fetchAPI(url: string): Promise<any> {
     const start = Date.now();
     const response = await fetch(url);
     const duration = Date.now() - start;
-    
-    const data = await response.json();
-    
+    const contentType = response.headers.get('content-type') || '';
+
+    let data: any;
+    let dataType = 'json';
+
+    if (contentType.includes('application/json')) {
+      data = await response.json();
+      dataType = 'json';
+    } else if (contentType.includes('text/xml') || contentType.includes('application/xml')) {
+      data = await response.text();
+      dataType = 'xml';
+    } else if (contentType.includes('text/html')) {
+      data = await response.text();
+      dataType = 'html';
+    } else {
+      data = await response.text();
+      dataType = 'text';
+    }
+
+    const preview = typeof data === 'string' ? data.substring(0, 2000) : JSON.stringify(data).substring(0, 2000);
+
     return {
       status: response.status,
+      statusText: response.statusText,
+      contentType: contentType,
+      dataType: dataType,
       duration_ms: duration,
-      data: JSON.stringify(data).substring(0, 2000),
+      size: preview.length,
+      preview: preview,
+      headers: Object.fromEntries(response.headers.entries()),
     };
-  } catch (error) {
+  } catch (error: any) {
     throw new Error(`API fetch failed: ${error.message}`);
   }
 }
@@ -428,17 +468,80 @@ async function fetchURL(url: string): Promise<any> {
   try {
     const response = await fetch(url);
     const text = await response.text();
-    
-    const titleMatch = text.match(/<title>(.+?)<\/title>/);
-    const metaMatch = text.match(/<meta name="description" content="(.+?)"/);
-    
+
+    const titleMatch = text.match(/<title[^>]*>([^<]+)<\/title>/i);
+    const metaDescMatch = text.match(/<meta[^>]*name=["']description["'][^>]*content=["']([^"']+)["']/i) ||
+                          text.match(/<meta[^>]*content=["']([^"']+)["'][^>]*name=["']description["']/i);
+    const metaKeywordsMatch = text.match(/<meta[^>]*name=["']keywords["'][^>]*content=["']([^"']+)["']/i);
+    const ogTitleMatch = text.match(/<meta[^>]*property=["']og:title["'][^>]*content=["']([^"']+)["']/i);
+    const ogDescMatch = text.match(/<meta[^>]*property=["']og:description["'][^>]*content=["']([^"']+)["']/i);
+    const ogImageMatch = text.match(/<meta[^>]*property=["']og:image["'][^>]*content=["']([^"']+)["']/i);
+
+    const h1Matches = text.match(/<h1[^>]*>([^<]+)<\/h1>/gi);
+    const h2Matches = text.match(/<h2[^>]*>([^<]+)<\/h2>/gi);
+    const linkMatches = text.match(/<a[^>]*href=["']([^"']+)["'][^>]*>([^<]*)<\/a>/gi);
+    const imgMatches = text.match(/<img[^>]*src=["']([^"']+)["']/gi);
+
+    const paragraphs = text.match(/<p[^>]*>(.+?)<\/p>/gi);
+    let textContent = '';
+    if (paragraphs) {
+      textContent = paragraphs
+        .slice(0, 5)
+        .map(p => p.replace(/<[^>]*>/g, '').trim())
+        .filter(p => p.length > 20)
+        .join(' ')
+        .substring(0, 1000);
+    }
+
+    const links = [];
+    if (linkMatches) {
+      for (const link of linkMatches.slice(0, 20)) {
+        const hrefMatch = link.match(/href=["']([^"']+)["']/);
+        const textMatch = link.match(/>([^<]+)</);
+        if (hrefMatch) {
+          links.push({
+            url: hrefMatch[1],
+            text: textMatch?.[1]?.trim() || '',
+          });
+        }
+      }
+    }
+
+    const images = [];
+    if (imgMatches) {
+      for (const img of imgMatches.slice(0, 10)) {
+        const srcMatch = img.match(/src=["']([^"']+)["']/);
+        const altMatch = img.match(/alt=["']([^"']+)["']/);
+        if (srcMatch) {
+          images.push({
+            src: srcMatch[1],
+            alt: altMatch?.[1] || '',
+          });
+        }
+      }
+    }
+
     return {
-      title: titleMatch?.[1] || 'Unknown Title',
-      description: metaMatch?.[1] || 'No description',
+      url: url,
       status: response.status,
-      content_length: text.length,
+      statusText: response.statusText,
+      contentType: response.headers.get('content-type'),
+      contentLength: text.length,
+      title: titleMatch?.[1]?.trim() || ogTitleMatch?.[1] || 'Unknown Title',
+      description: metaDescMatch?.[1]?.trim() || ogDescMatch?.[1] || 'No description',
+      keywords: metaKeywordsMatch?.[1]?.split(',').map(k => k.trim()) || [],
+      ogImage: ogImageMatch?.[1],
+      headings: {
+        h1: h1Matches?.map(h => h.replace(/<[^>]*>/g, '').trim()).slice(0, 5) || [],
+        h2: h2Matches?.map(h => h.replace(/<[^>]*>/g, '').trim()).slice(0, 10) || [],
+      },
+      textContent: textContent,
+      links: links,
+      images: images,
+      linkCount: linkMatches?.length || 0,
+      imageCount: imgMatches?.length || 0,
     };
-  } catch (error) {
+  } catch (error: any) {
     throw new Error(`URL fetch failed: ${error.message}`);
   }
 }
