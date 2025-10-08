@@ -35,7 +35,14 @@ Deno.serve(async (req: Request) => {
     });
   }
 
+  const traceLog: string[] = [];
+  const trace = (msg: string) => {
+    console.log(msg);
+    traceLog.push(msg);
+  };
+
   try {
+    trace('[TRACE] Simulation request received');
     const startTime = performance.now();
 
     const supabaseUrl = Deno.env.get('SUPABASE_URL');
@@ -43,36 +50,43 @@ Deno.serve(async (req: Request) => {
     const authHeader = req.headers.get('Authorization')
       || `Bearer ${supabaseServiceKey}`;
 
+    trace(`[TRACE] Supabase URL: ${supabaseUrl ? 'present' : 'missing'}`);
+    trace(`[TRACE] Service key: ${supabaseServiceKey ? 'present' : 'missing'}`);
+
     if (!supabaseUrl || !supabaseServiceKey) {
       throw new Error('Missing Supabase configuration');
     }
 
-    console.log('Auth mode:', authHeader.includes('service_role') ? 'Service' : 'User');
+    const authMode = authHeader.includes('service_role') ? 'Service' : 'User';
+    trace(`[TRACE] Auth mode: ${authMode}`);
 
     const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey);
+    trace('[TRACE] Admin client created');
 
     const supabaseUser = createClient(supabaseUrl, supabaseServiceKey, {
       global: { headers: { Authorization: authHeader } },
     });
+    trace('[TRACE] User client created');
 
     const body = await req.json();
     const { case_id, run_count = 10000 } = body;
 
-    console.log('Simulation start:', case_id, 'Runs:', run_count);
+    trace(`[TRACE] Simulation start: case_id=${case_id}, run_count=${run_count}`);
 
     if (!case_id) {
       throw new Error('case_id is required');
     }
 
+    trace('[TRACE] Validating authentication...');
     const { data: { user }, error: authError } = await supabaseUser.auth.getUser();
 
     if (authError || !user) {
-      console.error('Auth error:', authError);
+      trace(`[TRACE] Auth failed: ${authError?.message || 'No user returned'}`);
       throw new Error('Unauthorized: Invalid or missing authentication token');
     }
 
-    console.log('Authenticated user:', user.id);
-    console.log('Fetching case:', case_id);
+    trace(`[TRACE] Authenticated user: ${user.id}`);
+    trace(`[TRACE] Fetching case: ${case_id}`);
 
     const { data: caseData, error: caseError } = await supabaseAdmin
       .from('cases')
@@ -81,23 +95,24 @@ Deno.serve(async (req: Request) => {
       .maybeSingle();
 
     if (caseError) {
-      console.error('Database error:', caseError);
+      trace(`[TRACE] Database error: ${caseError.message}`);
       throw new Error(`Database error: ${caseError.message}`);
     }
 
     if (!caseData) {
-      console.error('Case not found:', case_id);
+      trace(`[TRACE] Case not found: ${case_id}`);
       throw new Error(`Case not found: ${case_id}`);
     }
 
-    console.log('Case found, running simulation...');
+    trace(`[TRACE] Case found: ${caseData.title}, notes=${caseData.notes?.length || 0}, resources=${caseData.resources?.length || 0}`);
+    trace('[TRACE] Running ROSE simulation...');
 
     const outcomes: Outcome[] = await runROSESimulation(caseData, run_count);
 
     const duration_ms = Math.round(performance.now() - startTime);
 
-    console.log('Simulation duration (ms):', duration_ms);
-    console.log('Inserting simulation results...');
+    trace(`[TRACE] Simulation complete in ${duration_ms}ms, outcomes=${outcomes.length}`);
+    trace('[TRACE] Inserting simulation results...');
 
     const { data: simulation, error: insertError } = await supabaseAdmin
       .from('simulations')
@@ -113,11 +128,11 @@ Deno.serve(async (req: Request) => {
       .maybeSingle();
 
     if (insertError) {
-      console.error('Insert error:', insertError);
+      trace(`[TRACE] Insert error: ${insertError.message}`);
       throw new Error(`Failed to save simulation: ${insertError.message}`);
     }
 
-    console.log('Simulation completed successfully');
+    trace('[TRACE] Simulation saved successfully');
 
     return new Response(JSON.stringify({ success: true, simulation }), {
       headers: {
@@ -126,12 +141,14 @@ Deno.serve(async (req: Request) => {
       },
     });
   } catch (error: any) {
+    trace(`[TRACE] ERROR: ${error.message}`);
     console.error('Simulation error:', error);
     return new Response(
       JSON.stringify({
         success: false,
-        error: error.message || 'Unknown error occurred',
-        stack: error.stack?.split('\n').slice(0, 3)
+        error: error.message || 'Unknown simulation failure',
+        trace: traceLog,
+        timestamp: new Date().toISOString()
       }),
       {
         status: 400,
