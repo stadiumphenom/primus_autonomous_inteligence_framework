@@ -38,24 +38,38 @@ Deno.serve(async (req: Request) => {
   try {
     const startTime = performance.now();
 
-    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-    const supabaseKey = Deno.env.get('SUPABASE_ANON_KEY')!;
-    const authHeader = req.headers.get('Authorization')!;
+    const supabaseUrl = Deno.env.get('SUPABASE_URL');
+    const supabaseKey = Deno.env.get('SUPABASE_ANON_KEY');
+    const authHeader = req.headers.get('Authorization');
+
+    if (!supabaseUrl || !supabaseKey || !authHeader) {
+      throw new Error('Missing required configuration');
+    }
 
     const supabase = createClient(supabaseUrl, supabaseKey, {
       global: { headers: { Authorization: authHeader } },
     });
 
-    const { case_id, run_count = 10000 }: SimulationRequest = await req.json();
+    const body = await req.json();
+    const { case_id, run_count = 10000 } = body;
+
+    if (!case_id) {
+      throw new Error('case_id is required');
+    }
 
     const { data: caseData, error: caseError } = await supabase
       .from('cases')
       .select('*, notes(*), resources(*)')
       .eq('id', case_id)
-      .single();
+      .maybeSingle();
 
-    if (caseError || !caseData) {
-      throw new Error('Case not found');
+    if (caseError) {
+      console.error('Database error:', caseError);
+      throw new Error(`Database error: ${caseError.message}`);
+    }
+
+    if (!caseData) {
+      throw new Error(`Case not found: ${case_id}`);
     }
 
     const outcomes: Outcome[] = await runROSESimulation(caseData, run_count);
@@ -85,8 +99,13 @@ Deno.serve(async (req: Request) => {
       },
     });
   } catch (error: any) {
+    console.error('Simulation error:', error);
     return new Response(
-      JSON.stringify({ success: false, error: error.message }),
+      JSON.stringify({
+        success: false,
+        error: error.message || 'Unknown error occurred',
+        details: error.toString()
+      }),
       {
         status: 400,
         headers: {
