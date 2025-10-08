@@ -64,9 +64,10 @@ Deno.serve(async (req: Request) => {
         });
       }
 
+      const totalRecords = searchResults.reduce((sum, r) => sum + (r.count || 0), 0);
       await supabase.from('notes').insert({
         case_id,
-        content: `Search complete — ${searchResults.length} sources scanned, ${searchResults.reduce((sum, r) => sum + (r.count || 0), 0)} records found.`,
+        content: `Search complete — ${searchResults.length} sources scanned, ${totalRecords.toLocaleString()} records found.`,
         type: 'observation',
         tags: ['search', 'auto'],
       });
@@ -169,16 +170,12 @@ async function performLiveSearch(query: string): Promise<any[]> {
   try {
     const ddgData = await fetch(`https://api.duckduckgo.com/?q=${encodeURIComponent(query)}&format=json`);
     const ddgJson = await ddgData.json();
-
     const relatedCount = ddgJson.RelatedTopics?.length || 0;
     results.push({
       source: 'https://api.duckduckgo.com',
       count: relatedCount,
       snippet: ddgJson.AbstractText || 'DuckDuckGo Instant Answer results',
-      data: {
-        abstract: ddgJson.AbstractText,
-        topics: ddgJson.RelatedTopics?.slice(0, 5),
-      },
+      data: { abstract: ddgJson.AbstractText, topics: ddgJson.RelatedTopics?.slice(0, 5) },
     });
   } catch (error) {
     console.error('DuckDuckGo search failed:', error);
@@ -187,15 +184,12 @@ async function performLiveSearch(query: string): Promise<any[]> {
   try {
     const publicApisData = await fetch(`https://api.publicapis.org/entries?title=${encodeURIComponent(query)}`);
     const publicApisJson = await publicApisData.json();
-
     const apiCount = publicApisJson.count || 0;
     results.push({
       source: 'https://api.publicapis.org',
       count: apiCount,
       snippet: `Found ${apiCount} public APIs matching query`,
-      data: {
-        entries: publicApisJson.entries?.slice(0, 5),
-      },
+      data: { entries: publicApisJson.entries?.slice(0, 5) },
     });
   } catch (error) {
     console.error('PublicAPIs search failed:', error);
@@ -204,18 +198,61 @@ async function performLiveSearch(query: string): Promise<any[]> {
   try {
     const dataGovData = await fetch('https://catalog.data.gov/api/3/action/package_search?q=' + encodeURIComponent(query) + '&rows=5');
     const dataGovJson = await dataGovData.json();
-
     const datasetCount = dataGovJson.result?.count || 0;
     results.push({
       source: 'https://catalog.data.gov',
       count: datasetCount,
       snippet: `Found ${datasetCount} datasets on Data.gov`,
-      data: {
-        results: dataGovJson.result?.results,
-      },
+      data: { results: dataGovJson.result?.results },
     });
   } catch (error) {
     console.error('Data.gov search failed:', error);
+  }
+
+  try {
+    const wikiData = await fetch(`https://en.wikipedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(query)}&limit=5&format=json&origin=*`);
+    const wikiJson = await wikiData.json();
+    const wikiCount = wikiJson[1]?.length || 0;
+    results.push({
+      source: 'https://en.wikipedia.org',
+      count: wikiCount,
+      snippet: `Wikipedia: ${wikiCount} articles found`,
+      data: { titles: wikiJson[1], descriptions: wikiJson[2], links: wikiJson[3] },
+    });
+  } catch (error) {
+    console.error('Wikipedia search failed:', error);
+  }
+
+  try {
+    const arxivData = await fetch(`https://export.arxiv.org/api/query?search_query=all:${encodeURIComponent(query)}&start=0&max_results=5`);
+    const arxivText = await arxivData.text();
+    const entryMatches = arxivText.match(/<entry>/g);
+    const entryCount = entryMatches?.length || 0;
+    const titleMatch = arxivText.match(/<title>(.+?)<\/title>/);
+    results.push({
+      source: 'https://arxiv.org',
+      count: entryCount,
+      snippet: `arXiv: ${entryCount} research papers found`,
+      data: { title: titleMatch?.[1], entries: entryCount },
+    });
+  } catch (error) {
+    console.error('arXiv search failed:', error);
+  }
+
+  try {
+    const githubData = await fetch(`https://api.github.com/search/repositories?q=${encodeURIComponent(query)}&per_page=5`, {
+      headers: { 'User-Agent': 'PRIMUS/4.2', 'Accept': 'application/vnd.github.v3+json' }
+    });
+    const githubJson = await githubData.json();
+    const repoCount = githubJson.total_count || 0;
+    results.push({
+      source: 'https://github.com',
+      count: repoCount,
+      snippet: `GitHub: ${repoCount} repositories found`,
+      data: { repos: githubJson.items?.slice(0, 5).map((r: any) => ({ name: r.full_name, stars: r.stargazers_count, url: r.html_url })) },
+    });
+  } catch (error) {
+    console.error('GitHub search failed:', error);
   }
 
   return results;
