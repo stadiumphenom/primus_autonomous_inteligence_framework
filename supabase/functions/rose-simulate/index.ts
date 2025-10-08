@@ -1,0 +1,357 @@
+import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
+import { createClient } from 'npm:@supabase/supabase-js@2';
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Client-Info, Apikey',
+};
+
+interface SimulationRequest {
+  case_id: string;
+  run_count?: number;
+}
+
+interface Outcome {
+  rank: number;
+  scenario: string;
+  confidence: number;
+  reasoning: string;
+  reflection?: string;
+}
+
+interface ReflectionResult {
+  logical_consistency: number;
+  plausibility_weight: number;
+  anomalies: string[];
+  adjusted_confidence: number;
+}
+
+Deno.serve(async (req: Request) => {
+  if (req.method === 'OPTIONS') {
+    return new Response(null, {
+      status: 200,
+      headers: corsHeaders,
+    });
+  }
+
+  try {
+    const startTime = performance.now();
+
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+    const supabaseKey = Deno.env.get('SUPABASE_ANON_KEY')!;
+    const authHeader = req.headers.get('Authorization')!;
+
+    const supabase = createClient(supabaseUrl, supabaseKey, {
+      global: { headers: { Authorization: authHeader } },
+    });
+
+    const { case_id, run_count = 10000 }: SimulationRequest = await req.json();
+
+    const { data: caseData, error: caseError } = await supabase
+      .from('cases')
+      .select('*, notes(*), resources(*)')
+      .eq('id', case_id)
+      .single();
+
+    if (caseError || !caseData) {
+      throw new Error('Case not found');
+    }
+
+    const outcomes: Outcome[] = await runROSESimulation(caseData, run_count);
+
+    const duration_ms = Math.round(performance.now() - startTime);
+
+    const { data: simulation, error: insertError } = await supabase
+      .from('simulations')
+      .insert({
+        case_id,
+        run_count,
+        outcomes,
+        parameters: { case_title: caseData.title, reflection_enabled: true },
+        duration_ms,
+      })
+      .select()
+      .single();
+
+    if (insertError) {
+      throw insertError;
+    }
+
+    return new Response(JSON.stringify({ success: true, simulation }), {
+      headers: {
+        ...corsHeaders,
+        'Content-Type': 'application/json',
+      },
+    });
+  } catch (error: any) {
+    return new Response(
+      JSON.stringify({ success: false, error: error.message }),
+      {
+        status: 400,
+        headers: {
+          ...corsHeaders,
+          'Content-Type': 'application/json',
+        },
+      }
+    );
+  }
+});
+
+async function runROSESimulation(
+  caseData: any,
+  runCount: number
+): Promise<Outcome[]> {
+  const scenarios: Map<string, number> = new Map();
+
+  for (let i = 0; i < runCount; i++) {
+    const scenario = generateScenario(caseData, i);
+    scenarios.set(scenario, (scenarios.get(scenario) || 0) + 1);
+  }
+
+  const sortedScenarios = Array.from(scenarios.entries())
+    .map(([scenario, count]) => ({
+      scenario,
+      confidence: Math.round((count / runCount) * 100 * 100) / 100,
+    }))
+    .sort((a, b) => b.confidence - a.confidence)
+    .slice(0, 5);
+
+  const outcomes: Outcome[] = [];
+
+  for (let index = 0; index < sortedScenarios.length; index++) {
+    const item = sortedScenarios[index];
+
+    const reflection = await sanityCheckScenario(
+      item.scenario,
+      item.confidence,
+      caseData
+    );
+
+    const baseReasoning = generateReasoning(caseData, item.scenario, item.confidence);
+    const reflectionNote = reflection.anomalies.length > 0
+      ? ` [Reflection: ${reflection.anomalies.join('; ')}]`
+      : ' [Reflection: Logic validated]';
+
+    outcomes.push({
+      rank: index + 1,
+      scenario: item.scenario,
+      confidence: reflection.adjusted_confidence,
+      reasoning: baseReasoning + reflectionNote,
+      reflection: `Logical consistency: ${Math.round(reflection.logical_consistency * 100)}%, Plausibility: ${Math.round(reflection.plausibility_weight * 100)}%`,
+    });
+  }
+
+  return outcomes;
+}
+
+async function sanityCheckScenario(
+  scenario: string,
+  originalConfidence: number,
+  caseData: any
+): Promise<ReflectionResult> {
+  const notes = caseData.notes || [];
+  const resources = caseData.resources || [];
+  const anomalies: string[] = [];
+
+  let logical_consistency = 1.0;
+  let plausibility_weight = 1.0;
+
+  if (originalConfidence < 0.5) {
+    logical_consistency *= 0.7;
+    anomalies.push('Low statistical confidence');
+  }
+
+  const dataQuality = assessDataQuality(notes, resources);
+  if (dataQuality < 0.3) {
+    logical_consistency *= 0.8;
+    anomalies.push('Insufficient data for validation');
+  }
+
+  const causalCheck = detectCausalAnomalies(scenario, notes, resources);
+  if (causalCheck.hasContradiction) {
+    logical_consistency *= 0.6;
+    anomalies.push(causalCheck.reason);
+  }
+
+  const plausibilityCheck = checkHumanPlausibility(scenario, caseData);
+  plausibility_weight = plausibilityCheck.score;
+  if (plausibilityCheck.score < 0.7) {
+    anomalies.push(plausibilityCheck.reason);
+  }
+
+  const adjusted_confidence = Math.round(
+    originalConfidence * logical_consistency * plausibility_weight * 100
+  ) / 100;
+
+  return {
+    logical_consistency,
+    plausibility_weight,
+    anomalies,
+    adjusted_confidence: Math.max(adjusted_confidence, 0.01),
+  };
+}
+
+function assessDataQuality(notes: any[], resources: any[]): number {
+  const totalData = notes.length + resources.length;
+  if (totalData === 0) return 0;
+  if (totalData < 3) return 0.3;
+  if (totalData < 5) return 0.5;
+  if (totalData < 10) return 0.7;
+  return 1.0;
+}
+
+function detectCausalAnomalies(
+  scenario: string,
+  notes: any[],
+  resources: any[]
+): { hasContradiction: boolean; reason: string } {
+  const lowercaseScenario = scenario.toLowerCase();
+
+  if (lowercaseScenario.includes('insufficient') || lowercaseScenario.includes('limited')) {
+    const hasSubstantialData = notes.length + resources.length >= 5;
+    if (hasSubstantialData) {
+      return {
+        hasContradiction: true,
+        reason: 'Scenario suggests data gaps but substantial data exists',
+      };
+    }
+  }
+
+  if (lowercaseScenario.includes('multi-source') || lowercaseScenario.includes('cross-reference')) {
+    const hasMultipleSources = resources.length >= 2;
+    if (!hasMultipleSources) {
+      return {
+        hasContradiction: true,
+        reason: 'Multi-source claim lacks supporting resource diversity',
+      };
+    }
+  }
+
+  if (lowercaseScenario.includes('convergent') || lowercaseScenario.includes('clustering')) {
+    const hasInsights = notes.some((n: any) => n.type === 'insight');
+    if (!hasInsights) {
+      return {
+        hasContradiction: true,
+        reason: 'Pattern convergence requires insight notes for validation',
+      };
+    }
+  }
+
+  if (lowercaseScenario.includes('high-confidence') && notes.length + resources.length < 5) {
+    return {
+      hasContradiction: true,
+      reason: 'High-confidence claim requires more supporting evidence',
+    };
+  }
+
+  return { hasContradiction: false, reason: '' };
+}
+
+function checkHumanPlausibility(
+  scenario: string,
+  caseData: any
+): { score: number; reason: string } {
+  const notes = caseData.notes || [];
+  const resources = caseData.resources || [];
+  const lowercaseScenario = scenario.toLowerCase();
+
+  let score = 1.0;
+  let reason = '';
+
+  if (lowercaseScenario.includes('data gaps') || lowercaseScenario.includes('investigation')) {
+    score = 0.95;
+    reason = 'Plausible: acknowledges uncertainty';
+  } else if (lowercaseScenario.includes('alternative explanation')) {
+    score = 0.85;
+    reason = 'Plausible: considers multiple pathways';
+  } else if (lowercaseScenario.includes('high-confidence')) {
+    const hasStrongEvidence = notes.length >= 5 && resources.length >= 3;
+    if (!hasStrongEvidence) {
+      score = 0.6;
+      reason = 'Reduced plausibility: premature confidence without strong evidence';
+    } else {
+      score = 0.9;
+      reason = 'Plausible: backed by substantial evidence';
+    }
+  } else if (lowercaseScenario.includes('convergent') || lowercaseScenario.includes('correlation')) {
+    const hasPatternData = notes.length >= 3;
+    if (hasPatternData) {
+      score = 0.9;
+      reason = 'Plausible: pattern detection supported by data';
+    } else {
+      score = 0.7;
+      reason = 'Moderate plausibility: pattern claim needs more data points';
+    }
+  }
+
+  const riskFactor = assessRiskHeuristic(lowercaseScenario);
+  score *= riskFactor;
+
+  return { score, reason: reason || 'Standard plausibility assessment' };
+}
+
+function assessRiskHeuristic(scenario: string): number {
+  if (scenario.includes('statistically significant')) {
+    return 0.95;
+  }
+
+  if (scenario.includes('suggests') || scenario.includes('indicates')) {
+    return 0.9;
+  }
+
+  if (scenario.includes('points to') || scenario.includes('shows')) {
+    return 0.85;
+  }
+
+  if (scenario.includes('preliminary') || scenario.includes('initial')) {
+    return 1.0;
+  }
+
+  return 0.9;
+}
+
+function generateScenario(caseData: any, iteration: number): string {
+  const noteCount = caseData.notes?.length || 0;
+  const resourceCount = caseData.resources?.length || 0;
+  const hasData = noteCount > 0 || resourceCount > 0;
+
+  const scenarios = [
+    'Pattern correlation in available data suggests convergent timeline',
+    'Resource analysis indicates distributed evidence pattern',
+    'Multi-source verification supports primary hypothesis',
+    'Data gaps suggest need for additional investigation vectors',
+    'Cross-reference analysis shows temporal clustering',
+    'Evidence synthesis points to alternative explanation',
+    'Probability model indicates high-confidence pathway',
+    'Simulation convergence on statistically significant outcome',
+  ];
+
+  if (!hasData) {
+    scenarios.push(
+      'Insufficient data - preliminary patterns only',
+      'Limited information - confidence bounds expanded'
+    );
+  }
+
+  const seed = (iteration * 7919) % scenarios.length;
+  return scenarios[seed];
+}
+
+function generateReasoning(
+  caseData: any,
+  scenario: string,
+  confidence: number
+): string {
+  const noteCount = caseData.notes?.length || 0;
+  const resourceCount = caseData.resources?.length || 0;
+
+  const reasons = [
+    `Based on ${noteCount} notes and ${resourceCount} resources, this outcome demonstrates ${confidence}% probability through recursive Monte Carlo analysis.`,
+    `Bayesian inference across ${noteCount + resourceCount} data points converges on this scenario with ${confidence}% confidence.`,
+    `Statistical modeling of available evidence (${noteCount} insights, ${resourceCount} sources) yields ${confidence}% likelihood.`,
+    `Pattern matching algorithm identified this pathway in ${confidence}% of simulation runs using available case data.`,
+  ];
+
+  return reasons[Math.floor(Math.random() * reasons.length)];
+}

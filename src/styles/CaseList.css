@@ -1,0 +1,62 @@
+.case-list {
+  padding: 16px;
+}
+
+.case-list h2 {
+  font-size: 14px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--text-secondary);
+  margin-bottom: 16px;
+}
+
+.case-list ul {
+  list-style: none;
+}
+
+.case-list li {
+  padding: 12px;
+  border-radius: 6px;
+  margin-bottom: 8px;
+  cursor: pointer;
+  transition: background 0.2s;
+  border: 1px solid transparent;
+}
+
+.case-list li:hover {
+  background: var(--bg-tertiary);
+}
+
+.case-list li.selected {
+  background: var(--bg-tertiary);
+  border-color: var(--accent);
+}
+
+.case-list li h3 {
+  font-size: 14px;
+  font-weight: 500;
+  margin-bottom: 4px;
+}
+
+.case-list .status {
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  text-transform: capitalize;
+}
+
+.case-list .status.active {
+  background: rgba(16, 185, 129, 0.15);
+  color: var(--success);
+}
+
+.case-list .status.archived {
+  background: rgba(156, 163, 175, 0.15);
+  color: var(--text-secondary);
+}
+
+.case-list .status.completed {
+  background: rgba(59, 130, 246, 0.15);
+  color: var(--accent);
+}
