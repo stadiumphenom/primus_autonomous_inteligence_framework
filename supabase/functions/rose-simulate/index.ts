@@ -42,15 +42,21 @@ Deno.serve(async (req: Request) => {
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
     const authHeader = req.headers.get('Authorization');
 
-    if (!supabaseUrl || !supabaseServiceKey || !authHeader) {
-      throw new Error('Missing required configuration');
+    if (!supabaseUrl || !supabaseServiceKey) {
+      throw new Error('Missing Supabase configuration');
     }
 
-    const supabaseClient = createClient(supabaseUrl, supabaseServiceKey, {
+    if (!authHeader) {
+      throw new Error('Missing Authorization header');
+    }
+
+    const token = authHeader.replace('Bearer ', '');
+
+    const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey);
+
+    const supabaseUser = createClient(supabaseUrl, supabaseServiceKey, {
       global: { headers: { Authorization: authHeader } },
     });
-
-    const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
     const body = await req.json();
     const { case_id, run_count = 10000 } = body;
@@ -59,17 +65,21 @@ Deno.serve(async (req: Request) => {
       throw new Error('case_id is required');
     }
 
-    const { data: userData } = await supabaseClient.auth.getUser();
+    const { data: { user }, error: authError } = await supabaseUser.auth.getUser();
 
-    if (!userData?.user) {
-      throw new Error('Unauthorized');
+    if (authError || !user) {
+      console.error('Auth error:', authError);
+      throw new Error('Unauthorized: Invalid or missing authentication token');
     }
 
-    const { data: caseData, error: caseError } = await supabase
+    console.log('Authenticated user:', user.id);
+    console.log('Fetching case:', case_id);
+
+    const { data: caseData, error: caseError } = await supabaseAdmin
       .from('cases')
       .select('*, notes(*), resources(*)')
       .eq('id', case_id)
-      .eq('user_id', userData.user.id)
+      .eq('user_id', user.id)
       .maybeSingle();
 
     if (caseError) {
@@ -78,14 +88,19 @@ Deno.serve(async (req: Request) => {
     }
 
     if (!caseData) {
+      console.error('Case not found for user:', user.id, 'case:', case_id);
       throw new Error(`Case not found or access denied: ${case_id}`);
     }
+
+    console.log('Case found, running simulation...');
 
     const outcomes: Outcome[] = await runROSESimulation(caseData, run_count);
 
     const duration_ms = Math.round(performance.now() - startTime);
 
-    const { data: simulation, error: insertError } = await supabase
+    console.log('Inserting simulation results...');
+
+    const { data: simulation, error: insertError } = await supabaseAdmin
       .from('simulations')
       .insert({
         case_id,
@@ -98,8 +113,11 @@ Deno.serve(async (req: Request) => {
       .single();
 
     if (insertError) {
-      throw insertError;
+      console.error('Insert error:', insertError);
+      throw new Error(`Failed to save simulation: ${insertError.message}`);
     }
+
+    console.log('Simulation completed successfully');
 
     return new Response(JSON.stringify({ success: true, simulation }), {
       headers: {
