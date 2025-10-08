@@ -39,16 +39,18 @@ Deno.serve(async (req: Request) => {
     const startTime = performance.now();
 
     const supabaseUrl = Deno.env.get('SUPABASE_URL');
-    const supabaseKey = Deno.env.get('SUPABASE_ANON_KEY');
+    const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
     const authHeader = req.headers.get('Authorization');
 
-    if (!supabaseUrl || !supabaseKey || !authHeader) {
+    if (!supabaseUrl || !supabaseServiceKey || !authHeader) {
       throw new Error('Missing required configuration');
     }
 
-    const supabase = createClient(supabaseUrl, supabaseKey, {
+    const supabaseClient = createClient(supabaseUrl, supabaseServiceKey, {
       global: { headers: { Authorization: authHeader } },
     });
+
+    const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
     const body = await req.json();
     const { case_id, run_count = 10000 } = body;
@@ -57,10 +59,17 @@ Deno.serve(async (req: Request) => {
       throw new Error('case_id is required');
     }
 
+    const { data: userData } = await supabaseClient.auth.getUser();
+
+    if (!userData?.user) {
+      throw new Error('Unauthorized');
+    }
+
     const { data: caseData, error: caseError } = await supabase
       .from('cases')
       .select('*, notes(*), resources(*)')
       .eq('id', case_id)
+      .eq('user_id', userData.user.id)
       .maybeSingle();
 
     if (caseError) {
@@ -69,7 +78,7 @@ Deno.serve(async (req: Request) => {
     }
 
     if (!caseData) {
-      throw new Error(`Case not found: ${case_id}`);
+      throw new Error(`Case not found or access denied: ${case_id}`);
     }
 
     const outcomes: Outcome[] = await runROSESimulation(caseData, run_count);
