@@ -34,17 +34,26 @@ export async function runSystemVerification(): Promise<VerificationResult[]> {
         headers,
       });
 
-      results.push({
-        module: func.name,
-        status: response.ok ? 'pass' : 'fail',
-        message: response.ok ? 'Edge function accessible' : `HTTP ${response.status}`,
-        timestamp: new Date().toISOString(),
-      });
+      if (response.ok) {
+        results.push({
+          module: func.name,
+          status: 'pass',
+          message: 'Edge function CORS enabled',
+          timestamp: new Date().toISOString(),
+        });
+      } else {
+        results.push({
+          module: func.name,
+          status: 'fail',
+          message: `CORS check failed: HTTP ${response.status}`,
+          timestamp: new Date().toISOString(),
+        });
+      }
     } catch (error: any) {
       results.push({
         module: func.name,
         status: 'fail',
-        message: error.message,
+        message: `Connection error: ${error.message}`,
         timestamp: new Date().toISOString(),
       });
     }
