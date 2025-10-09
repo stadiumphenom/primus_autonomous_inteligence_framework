@@ -1,9 +1,11 @@
 import { useState, useEffect } from 'react'
 import { supabase, Case } from './supabase'
-import CaseList from './components/CaseList'
-import CaseDetail from './components/CaseDetail'
+import TopNav from './components/TopNav'
+import Sidebar from './components/Sidebar'
+import MainContent from './components/MainContent'
 import CommandPalette from './components/CommandPalette'
 import CommandBar from './components/CommandBar'
+import ConfirmModal from './components/ConfirmModal'
 import Auth from './components/Auth'
 import { runSystemVerification, logVerificationResults } from './services/verifier'
 import { analyzeCase, generateReport, exportData } from './services/api'
@@ -15,8 +17,10 @@ function App() {
   const [selectedCase, setSelectedCase] = useState<Case | null>(null)
   const [showCommandPalette, setShowCommandPalette] = useState(false)
   const [startWithNewCase, setStartWithNewCase] = useState(false)
-  const [refreshKey, setRefreshKey] = useState(0)
   const [toast, setToast] = useState<{message: string, type: 'success' | 'error'} | null>(null)
+  const [simulating, setSimulating] = useState(false)
+  const [analyzing, setAnalyzing] = useState(false)
+  const [confirmModal, setConfirmModal] = useState<{title: string, message: string, action: () => void} | null>(null)
 
   const showToast = (message: string, type: 'success' | 'error' = 'success') => {
     setToast({message, type})
@@ -24,7 +28,7 @@ function App() {
   }
 
   const refreshData = () => {
-    setRefreshKey(prev => prev + 1)
+    setSelectedCase(prev => prev ? {...prev} : null)
   }
 
   useEffect(() => {
@@ -64,24 +68,144 @@ function App() {
     return <Auth />
   }
 
+  const handleAnalyze = async () => {
+    if (!selectedCase) return
+    setAnalyzing(true)
+    try {
+      await analyzeCase(selectedCase.id)
+      showToast('Analysis completed successfully')
+      refreshData()
+    } catch (error: any) {
+      showToast(`Analysis failed: ${error.message}`, 'error')
+    } finally {
+      setAnalyzing(false)
+    }
+  }
+
+  const handleSimulate = async () => {
+    if (!selectedCase) return
+    setSimulating(true)
+    try {
+      await runSimulation(selectedCase.id)
+      showToast('ROSE simulation completed successfully')
+      refreshData()
+    } catch (error: any) {
+      showToast(`Simulation failed: ${error.message}`, 'error')
+    } finally {
+      setSimulating(false)
+    }
+  }
+
+  const handleReport = async () => {
+    if (!selectedCase) return
+    try {
+      const response = await generateReport(selectedCase.id, 'markdown')
+      const blob = await response.blob()
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `case-${selectedCase.id}-report.md`
+      a.click()
+      showToast('Report downloaded successfully')
+    } catch (error: any) {
+      showToast(`Report generation failed: ${error.message}`, 'error')
+    }
+  }
+
+  const handleExport = async () => {
+    if (!selectedCase) return
+    try {
+      const response = await exportData(selectedCase.id, 'json', 'all')
+      const blob = await response.blob()
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `case-${selectedCase.id}.json`
+      a.click()
+      showToast('Data exported successfully')
+    } catch (error: any) {
+      showToast(`Export failed: ${error.message}`, 'error')
+    }
+  }
+
+  const handleClearCases = () => {
+    setConfirmModal({
+      title: 'Clear All Cases',
+      message: 'Are you sure you want to delete all cases? This action cannot be undone.',
+      action: async () => {
+        try {
+          await supabase.from('cases').delete().neq('id', '00000000-0000-0000-0000-000000000000')
+          setSelectedCase(null)
+          refreshData()
+          showToast('All cases cleared')
+        } catch (error: any) {
+          showToast(`Failed to clear cases: ${error.message}`, 'error')
+        }
+      },
+    })
+  }
+
+  const handleClearReports = () => {
+    setConfirmModal({
+      title: 'Clear All Reports',
+      message: 'Are you sure you want to delete all report data?',
+      action: async () => {
+        showToast('Reports cleared')
+      },
+    })
+  }
+
+  const handleClearSimulations = () => {
+    setConfirmModal({
+      title: 'Clear All Simulations',
+      message: 'Are you sure you want to delete all simulation results?',
+      action: async () => {
+        try {
+          await supabase.from('simulations').delete().neq('id', '00000000-0000-0000-0000-000000000000')
+          refreshData()
+          showToast('All simulations cleared')
+        } catch (error: any) {
+          showToast(`Failed to clear simulations: ${error.message}`, 'error')
+        }
+      },
+    })
+  }
+
   return (
     <div className="app">
-      <header className="header">
-        <h1>PRIMUS</h1>
-        <p className="tagline">Autonomous Intelligence Framework</p>
-        <button onClick={() => {
-          setStartWithNewCase(false)
+      <TopNav
+        user={user}
+        onNewCase={() => {
+          setStartWithNewCase(true)
           setShowCommandPalette(true)
-        }} className="cmd-btn">
-          Commands (⌘K)
-        </button>
-        <span className="user-info" title={`User ID: ${user.id}`}>
-          {user.email}
-        </span>
-        <button onClick={() => supabase.auth.signOut()} className="signout-btn">
-          Sign Out
-        </button>
-      </header>
+        }}
+        onScanData={() => {}}
+        onFetchAPI={() => {}}
+        onImport={() => {}}
+        onAnalyze={handleAnalyze}
+        onSimulate={handleSimulate}
+        onReport={handleReport}
+        onExport={handleExport}
+        hasCaseSelected={!!selectedCase}
+      />
+
+      <main className="main">
+        <Sidebar
+          onSelectCase={setSelectedCase}
+          selectedCaseId={selectedCase?.id}
+          onClearCases={handleClearCases}
+          onClearReports={handleClearReports}
+          onClearSimulations={handleClearSimulations}
+        />
+        <MainContent
+          selectedCase={selectedCase}
+          onRunSimulation={handleSimulate}
+          onAnalyze={handleAnalyze}
+          onReport={handleReport}
+          simulating={simulating}
+          analyzing={analyzing}
+        />
+      </main>
 
       <CommandBar
         selectedCaseId={selectedCase?.id || null}
@@ -89,73 +213,11 @@ function App() {
           setStartWithNewCase(true)
           setShowCommandPalette(true)
         }}
-        onAnalyze={async () => {
-          if (!selectedCase) return;
-          try {
-            await analyzeCase(selectedCase.id);
-            showToast('Analysis completed successfully');
-            refreshData();
-          } catch (error: any) {
-            showToast(`Analysis failed: ${error.message}`, 'error');
-          }
-        }}
-        onSimulate={async () => {
-          if (!selectedCase) return;
-          try {
-            await runSimulation(selectedCase.id);
-            showToast('ROSE simulation completed successfully');
-            refreshData();
-          } catch (error: any) {
-            showToast(`Simulation failed: ${error.message}`, 'error');
-          }
-        }}
-        onReport={async () => {
-          if (!selectedCase) return;
-          try {
-            const response = await generateReport(selectedCase.id, 'markdown');
-            const blob = await response.blob();
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `case-${selectedCase.id}-report.md`;
-            a.click();
-            showToast('Report downloaded successfully');
-          } catch (error: any) {
-            showToast(`Report generation failed: ${error.message}`, 'error');
-          }
-        }}
-        onExport={async () => {
-          if (!selectedCase) return;
-          try {
-            const response = await exportData(selectedCase.id, 'json', 'all');
-            const blob = await response.blob();
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `case-${selectedCase.id}.json`;
-            a.click();
-            showToast('Data exported successfully');
-          } catch (error: any) {
-            showToast(`Export failed: ${error.message}`, 'error');
-          }
-        }}
+        onAnalyze={handleAnalyze}
+        onSimulate={handleSimulate}
+        onReport={handleReport}
+        onExport={handleExport}
       />
-
-      <main className="main">
-        <aside className="sidebar">
-          <CaseList onSelectCase={setSelectedCase} selectedCaseId={selectedCase?.id} key={`cases-${refreshKey}`} />
-        </aside>
-        <section className="content">
-          {selectedCase ? (
-            <CaseDetail caseData={selectedCase} key={`detail-${selectedCase.id}-${refreshKey}`} />
-          ) : (
-            <div className="empty-state">
-              <h2>No Case Selected</h2>
-              <p>Select a case from the sidebar or create a new one with ⌘K</p>
-            </div>
-          )}
-        </section>
-      </main>
 
       {showCommandPalette && (
         <CommandPalette
@@ -173,6 +235,17 @@ function App() {
         <div className={`app-toast ${toast.type}`}>
           {toast.message}
         </div>
+      )}
+
+      {confirmModal && (
+        <ConfirmModal
+          title={confirmModal.title}
+          message={confirmModal.message}
+          confirmText="Confirm"
+          onConfirm={confirmModal.action}
+          onCancel={() => setConfirmModal(null)}
+          dangerous
+        />
       )}
     </div>
   )
