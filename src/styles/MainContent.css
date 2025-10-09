@@ -397,6 +397,51 @@
   flex-shrink: 0;
 }
 
+.narrative-section {
+  margin: 1rem 0;
+  padding: 1.25rem;
+  background: rgba(0, 212, 255, 0.05);
+  border: 1px solid rgba(0, 212, 255, 0.2);
+  border-radius: 6px;
+}
+
+.narrative-section h5 {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #00d4ff;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin: 0 0 0.75rem 0;
+}
+
+.narrative-text {
+  color: #e5e7eb;
+  line-height: 1.8;
+  font-size: 0.95rem;
+  margin: 0;
+  text-align: justify;
+}
+
+.technical-details {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid #2a2d3a;
+}
+
+.technical-details h5 {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #9ca3af;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin: 0 0 0.75rem 0;
+}
+
+.technical-details p {
+  font-size: 0.9rem;
+  color: #d1d5db;
+}
+
 .sim-footer {
   margin-top: 1rem;
   padding-top: 1rem;

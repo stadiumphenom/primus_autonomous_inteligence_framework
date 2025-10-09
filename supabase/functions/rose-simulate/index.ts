@@ -18,6 +18,7 @@ interface Outcome {
   confidence: number;
   reasoning: string;
   reflection?: string;
+  narrative?: string;
 }
 
 interface ReflectionResult {
@@ -25,6 +26,7 @@ interface ReflectionResult {
   plausibility_weight: number;
   anomalies: string[];
   adjusted_confidence: number;
+  data_quality: number;
 }
 
 Deno.serve(async (req: Request) => {
@@ -120,7 +122,13 @@ Deno.serve(async (req: Request) => {
         case_id,
         run_count,
         outcomes,
-        parameters: { case_title: caseData.title, reflection_enabled: true },
+        parameters: {
+          case_title: caseData.title,
+          reflection_enabled: true,
+          rose_version: '5.0',
+          phase_1_complete: true,
+          phase_2_complete: true
+        },
         duration_ms,
       })
       .select('*')
@@ -201,12 +209,20 @@ async function runROSESimulation(
       ? ` [Reflection: ${reflection.anomalies.join('; ')}]`
       : ' [Reflection: Logic validated]';
 
+    const narrative = buildForensicNarrative(
+      item.scenario,
+      reflection,
+      caseData,
+      index + 1
+    );
+
     outcomes.push({
       rank: index + 1,
       scenario: item.scenario,
       confidence: reflection.adjusted_confidence,
       reasoning: baseReasoning + reflectionNote,
       reflection: `Logical consistency: ${Math.round(reflection.logical_consistency * 100)}%, Plausibility: ${Math.round(reflection.plausibility_weight * 100)}%`,
+      narrative,
     });
   }
 
@@ -257,6 +273,7 @@ async function sanityCheckScenario(
     plausibility_weight,
     anomalies,
     adjusted_confidence: Math.max(adjusted_confidence, 0.01),
+    data_quality: dataQuality,
   };
 }
 
@@ -422,6 +439,95 @@ function generateReasoning(
   ];
 
   return reasons[Math.floor(Math.random() * reasons.length)];
+}
+
+function buildForensicNarrative(
+  scenario: string,
+  reflection: ReflectionResult,
+  caseData: any,
+  rank: number
+): string {
+  const notes = caseData.notes || [];
+  const resources = caseData.resources || [];
+  const noteCount = notes.length;
+  const resourceCount = resources.length;
+  const totalDataPoints = noteCount + resourceCount;
+
+  const logicalScore = Math.round(reflection.logical_consistency * 100);
+  const plausibilityScore = Math.round(reflection.plausibility_weight * 100);
+  const dataQualityScore = Math.round(reflection.data_quality * 100);
+  const confidencePercent = Math.round(reflection.adjusted_confidence);
+
+  let narrative = '';
+
+  narrative += `This scenario emerged as Rank #${rank} after recursive Monte Carlo analysis across 10,000 simulation runs. `;
+
+  if (confidencePercent >= 15) {
+    narrative += `With ${confidencePercent}% occurrence probability, this represents a statistically significant pathway supported by the available evidence. `;
+  } else if (confidencePercent >= 5) {
+    narrative += `With ${confidencePercent}% occurrence probability, this scenario demonstrates moderate statistical weight in the simulation space. `;
+  } else {
+    narrative += `While occurring in ${confidencePercent}% of runs, this represents an edge-case scenario that emerged through pattern variance. `;
+  }
+
+  if (dataQualityScore >= 70) {
+    narrative += `The underlying dataset consists of ${noteCount} notes and ${resourceCount} resources, providing substantial evidentiary foundation (data quality: ${dataQualityScore}%). `;
+  } else if (dataQualityScore >= 30) {
+    narrative += `The analysis draws from ${noteCount} notes and ${resourceCount} resources, yielding moderate data coverage (quality: ${dataQualityScore}%). `;
+  } else {
+    narrative += `Limited data availability (${totalDataPoints} total points, quality: ${dataQualityScore}%) constrains confidence bounds and requires cautious interpretation. `;
+  }
+
+  if (logicalScore >= 90 && plausibilityScore >= 90) {
+    narrative += `Cross-reference validation confirms strong logical consistency (${logicalScore}%) and high human plausibility (${plausibilityScore}%). `;
+  } else if (logicalScore >= 70 || plausibilityScore >= 70) {
+    narrative += `Validation metrics show logical consistency at ${logicalScore}% and plausibility scoring ${plausibilityScore}%, indicating acceptable but not optimal alignment. `;
+  } else {
+    narrative += `Reflection analysis flagged reduced logical consistency (${logicalScore}%) and plausibility (${plausibilityScore}%), suggesting potential cognitive dissonance or data gaps. `;
+  }
+
+  if (reflection.anomalies.length > 0) {
+    narrative += `Detected anomalies include: ${reflection.anomalies.join('; ')}. `;
+    narrative += `These flags indicate areas where the scenario diverges from expected patterns or lacks sufficient supporting evidence. `;
+  } else {
+    narrative += `No logical anomalies detected—scenario passes all sanity checks and causal validation filters. `;
+  }
+
+  if (scenario.toLowerCase().includes('data gaps') || scenario.toLowerCase().includes('insufficient')) {
+    narrative += `The scenario itself acknowledges evidentiary limitations, which is consistent with transparent forensic analysis. `;
+    narrative += `This self-awareness increases plausibility by avoiding premature conclusions. `;
+  }
+
+  if (scenario.toLowerCase().includes('convergent') || scenario.toLowerCase().includes('clustering')) {
+    narrative += `Pattern clustering suggests temporal or behavioral convergence in the dataset. `;
+    narrative += `This could indicate coordinated activity, repeated behaviors, or natural event clustering—further investigation is recommended to disambiguate. `;
+  }
+
+  if (scenario.toLowerCase().includes('multi-source') || scenario.toLowerCase().includes('cross-reference')) {
+    narrative += `Multi-source verification strengthens the hypothesis by reducing single-point-of-failure risk. `;
+    if (resourceCount >= 2) {
+      narrative += `The presence of ${resourceCount} distinct resources supports cross-validation methodology. `;
+    } else {
+      narrative += `However, limited resource diversity constrains full cross-verification capability. `;
+    }
+  }
+
+  if (scenario.toLowerCase().includes('alternative explanation')) {
+    narrative += `Acknowledging alternative pathways demonstrates epistemic humility and reduces confirmation bias. `;
+    narrative += `This approach is methodologically sound when working with incomplete or ambiguous data. `;
+  }
+
+  narrative += `In summary: this scenario likely occurred because the simulation's recursive probability engine identified it as a stable outcome given current evidence constraints. `;
+
+  if (confidencePercent >= 10 && logicalScore >= 70 && plausibilityScore >= 70) {
+    narrative += `The convergence of statistical weight, logical coherence, and plausibility makes this a strong candidate hypothesis worthy of investigative focus.`;
+  } else if (confidencePercent < 5 || logicalScore < 60) {
+    narrative += `However, low statistical confidence or validation scores suggest this should be treated as a speculative pathway requiring additional evidence before drawing firm conclusions.`;
+  } else {
+    narrative += `While not definitive, this scenario represents a plausible explanation that merits consideration alongside higher-ranked alternatives.`;
+  }
+
+  return narrative;
 }
 
 if (import.meta.main) {

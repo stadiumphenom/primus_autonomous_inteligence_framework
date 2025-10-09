@@ -154,12 +154,12 @@ export default function MainContent({
 
             {simulations.length > 0 && (
               <div className="overview-section">
-                <h2>Latest Simulation Results</h2>
+                <h2>Latest Simulation Results - ROSE v5.0</h2>
                 <div className="simulation-card">
                   <div className="sim-header">
-                    <h3>ROSE Simulation</h3>
+                    <h3>ROSE Two-Phase Recursive Analysis</h3>
                     <span className="sim-meta">
-                      {simulations[0].run_count.toLocaleString()} runs · {simulations[0].duration_ms}ms
+                      {simulations[0].run_count.toLocaleString()} Monte Carlo runs · {simulations[0].duration_ms}ms
                     </span>
                   </div>
                   <div className="sim-outcomes">
@@ -170,13 +170,24 @@ export default function MainContent({
                           <span className="confidence">{outcome.confidence}%</span>
                         </div>
                         <h4>{outcome.scenario}</h4>
-                        <p>{outcome.reasoning}</p>
-                        {outcome.reflection && (
-                          <div className="reflection">
-                            <span className="reflection-icon">🔍</span>
-                            <span>{outcome.reflection}</span>
+
+                        {outcome.narrative && (
+                          <div className="narrative-section">
+                            <h5>Forensic Hypothesis</h5>
+                            <p className="narrative-text">{outcome.narrative}</p>
                           </div>
                         )}
+
+                        <div className="technical-details">
+                          <h5>Technical Analysis</h5>
+                          <p>{outcome.reasoning}</p>
+                          {outcome.reflection && (
+                            <div className="reflection">
+                              <span className="reflection-icon">🔍</span>
+                              <span>{outcome.reflection}</span>
+                            </div>
+                          )}
+                        </div>
                       </div>
                     ))}
                   </div>
