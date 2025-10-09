@@ -21,28 +21,41 @@ Deno.serve(async (req: Request) => {
 
   try {
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-    const supabaseKey = Deno.env.get('SUPABASE_ANON_KEY')!;
+    const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
     const authHeader = req.headers.get('Authorization')!;
 
-    const supabase = createClient(supabaseUrl, supabaseKey, {
+    console.log('[ANALYZE] Starting analysis...');
+
+    const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey);
+    const supabaseUser = createClient(supabaseUrl, supabaseServiceKey, {
       global: { headers: { Authorization: authHeader } },
     });
 
     const { case_id }: AnalyzeRequest = await req.json();
 
-    const { data: caseData, error: caseError } = await supabase
+    console.log('[ANALYZE] Validating user...');
+    const { data: { user }, error: authError } = await supabaseUser.auth.getUser();
+    if (authError || !user) {
+      throw new Error('Unauthorized');
+    }
+
+    console.log(`[ANALYZE] Fetching case ${case_id}...`);
+    const { data: caseData, error: caseError } = await supabaseAdmin
       .from('cases')
       .select('*, notes(*), resources(*)')
       .eq('id', case_id)
-      .single();
+      .maybeSingle();
 
     if (caseError || !caseData) {
-      throw new Error('Case not found');
+      console.error('[ANALYZE] Case fetch error:', caseError);
+      throw new Error(`Case not found: ${case_id}`);
     }
 
+    console.log('[ANALYZE] Performing analysis...');
     const analysis = performAnalysis(caseData);
 
-    const { error: noteError } = await supabase.from('notes').insert({
+    console.log('[ANALYZE] Inserting analysis note...');
+    const { error: noteError } = await supabaseAdmin.from('notes').insert({
       case_id,
       content: generateAnalysisReport(analysis),
       type: 'insight',
@@ -51,8 +64,11 @@ Deno.serve(async (req: Request) => {
     });
 
     if (noteError) {
+      console.error('[ANALYZE] Note insert error:', noteError);
       throw noteError;
     }
+
+    console.log('[ANALYZE] Analysis complete');
 
     return new Response(
       JSON.stringify({ success: true, analysis }),
