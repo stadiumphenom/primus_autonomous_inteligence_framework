@@ -1,9 +1,18 @@
+import { supabase } from '../supabase';
+
 const apiUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/rose-simulate`;
 
 export async function runSimulation(caseId: string, runCount: number = 10000) {
+  const { data: { session } } = await supabase.auth.getSession();
+
+  if (!session) {
+    throw new Error('Not authenticated');
+  }
+
   const headers = {
-    'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
+    'Authorization': `Bearer ${session.access_token}`,
     'Content-Type': 'application/json',
+    'apikey': import.meta.env.VITE_SUPABASE_ANON_KEY,
   };
 
   const response = await fetch(apiUrl, {
