@@ -71,9 +71,14 @@
   margin-bottom: 16px;
 }
 
-.case-form input,
+.case-form input {
+  margin-bottom: 16px;
+}
+
 .case-form textarea {
   margin-bottom: 16px;
+  min-height: 200px;
+  resize: vertical;
 }
 
 .form-actions {

@@ -4,7 +4,6 @@ import TopNav from './components/TopNav'
 import Sidebar from './components/Sidebar'
 import MainContent from './components/MainContent'
 import CommandPalette from './components/CommandPalette'
-import CommandBar from './components/CommandBar'
 import ConfirmModal from './components/ConfirmModal'
 import Auth from './components/Auth'
 import { runSystemVerification, logVerificationResults } from './services/verifier'
@@ -206,18 +205,6 @@ function App() {
           analyzing={analyzing}
         />
       </main>
-
-      <CommandBar
-        selectedCaseId={selectedCase?.id || null}
-        onNewCase={() => {
-          setStartWithNewCase(true)
-          setShowCommandPalette(true)
-        }}
-        onAnalyze={handleAnalyze}
-        onSimulate={handleSimulate}
-        onReport={handleReport}
-        onExport={handleExport}
-      />
 
       {showCommandPalette && (
         <CommandPalette
