@@ -233,10 +233,10 @@ export default function MainContent({
                           </div>
                         )}
 
-                        {outcome.supporting_evidence && (outcome.supporting_evidence.note_refs.length > 0 || outcome.supporting_evidence.resource_refs.length > 0) && (
+                        {outcome.supporting_evidence && (outcome.supporting_evidence.note_refs?.length > 0 || outcome.supporting_evidence.resource_refs?.length > 0) && (
                           <div className="supporting-evidence">
                             <h5>Supporting Evidence</h5>
-                            {outcome.supporting_evidence.note_refs.length > 0 && (
+                            {outcome.supporting_evidence.note_refs?.length > 0 && (
                               <div className="evidence-group">
                                 <ul className="evidence-list">
                                   {outcome.supporting_evidence.note_refs.map((ref: string, idx: number) => (
@@ -245,7 +245,7 @@ export default function MainContent({
                                 </ul>
                               </div>
                             )}
-                            {outcome.supporting_evidence.resource_refs.length > 0 && (
+                            {outcome.supporting_evidence.resource_refs?.length > 0 && (
                               <div className="evidence-group">
                                 <ul className="evidence-list">
                                   {outcome.supporting_evidence.resource_refs.map((ref: string, idx: number) => (
