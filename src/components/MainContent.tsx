@@ -144,7 +144,7 @@ export default function MainContent({
               </div>
             </div>
 
-            {simulations.length > 0 && (
+            {simulations.length > 0 && simulations[0].outcomes && (
               <div className="overview-section">
                 <h2>Latest Simulation Results - ROSE v5.0</h2>
                 <div className="simulation-card">
@@ -337,7 +337,7 @@ export default function MainContent({
                     </span>
                   </div>
                   <div className="sim-outcomes">
-                    {sim.outcomes.map((outcome: any, i: number) => (
+                    {sim.outcomes && sim.outcomes.map((outcome: any, i: number) => (
                       <div key={i} className="outcome">
                         <div className="outcome-header">
                           <span className="rank">#{outcome.rank}</span>
