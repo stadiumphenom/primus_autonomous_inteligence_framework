@@ -151,6 +151,41 @@ export default function MainContent({
                 </button>
               </div>
             </div>
+
+            {simulations.length > 0 && (
+              <div className="overview-section">
+                <h2>Latest Simulation Results</h2>
+                <div className="simulation-card">
+                  <div className="sim-header">
+                    <h3>ROSE Simulation</h3>
+                    <span className="sim-meta">
+                      {simulations[0].run_count.toLocaleString()} runs · {simulations[0].duration_ms}ms
+                    </span>
+                  </div>
+                  <div className="sim-outcomes">
+                    {simulations[0].outcomes.map((outcome: any, i: number) => (
+                      <div key={i} className="outcome">
+                        <div className="outcome-header">
+                          <span className="rank">#{outcome.rank}</span>
+                          <span className="confidence">{outcome.confidence}%</span>
+                        </div>
+                        <h4>{outcome.scenario}</h4>
+                        <p>{outcome.reasoning}</p>
+                        {outcome.reflection && (
+                          <div className="reflection">
+                            <span className="reflection-icon">🔍</span>
+                            <span>{outcome.reflection}</span>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                  <div className="sim-footer">
+                    {new Date(simulations[0].created_at).toLocaleString()}
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         )}
 

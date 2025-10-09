@@ -8,9 +8,6 @@ interface TopNavProps {
   onScanData: () => void
   onFetchAPI: () => void
   onImport: () => void
-  onAnalyze: () => void
-  onSimulate: () => void
-  onReport: () => void
   onExport: () => void
   hasCaseSelected: boolean
 }
@@ -21,9 +18,6 @@ export default function TopNav({
   onScanData,
   onFetchAPI,
   onImport,
-  onAnalyze,
-  onSimulate,
-  onReport,
   onExport,
   hasCaseSelected,
 }: TopNavProps) {
@@ -100,30 +94,6 @@ export default function TopNav({
           title="Import File"
         >
           Import
-        </button>
-        <button
-          className="toolbar-btn"
-          onClick={onAnalyze}
-          disabled={!hasCaseSelected}
-          title="Analyze Case"
-        >
-          Analyze
-        </button>
-        <button
-          className="toolbar-btn"
-          onClick={onSimulate}
-          disabled={!hasCaseSelected}
-          title="Run Simulation"
-        >
-          Simulate
-        </button>
-        <button
-          className="toolbar-btn"
-          onClick={onReport}
-          disabled={!hasCaseSelected}
-          title="Generate Report"
-        >
-          Report
         </button>
         <div className="export-wrapper">
           <button

@@ -181,9 +181,6 @@ function App() {
         onScanData={() => {}}
         onFetchAPI={() => {}}
         onImport={() => {}}
-        onAnalyze={handleAnalyze}
-        onSimulate={handleSimulate}
-        onReport={handleReport}
         onExport={handleExport}
         hasCaseSelected={!!selectedCase}
       />
