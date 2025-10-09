@@ -93,20 +93,20 @@ export default function CommandBar({
           className="cmd-bar-btn scan"
           onClick={() => setShowScanModal(true)}
           disabled={!selectedCaseId}
-          title="Scan RSS feeds, APIs, or web pages"
+          title="Autonomously search and ingest relevant public data"
         >
           <span className="icon">📡</span>
-          Scan Data
+          Get Data
         </button>
 
         <button
           className="cmd-bar-btn fetch"
           onClick={() => setShowFetchModal(true)}
           disabled={!selectedCaseId}
-          title="Fetch data from public API endpoint"
+          title="Discover and connect to relevant public APIs"
         >
           <span className="icon">🔗</span>
-          Fetch API
+          Seek API
         </button>
 
         <button
@@ -167,7 +167,7 @@ export default function CommandBar({
       )}
 
       {showScanModal && (
-        <ScanDataModal
+        <GetDataModal
           onClose={() => setShowScanModal(false)}
           onSubmit={handleScanData}
           executing={executing === 'scan'}
@@ -175,7 +175,7 @@ export default function CommandBar({
       )}
 
       {showFetchModal && (
-        <FetchAPIModal
+        <SeekAPIModal
           onClose={() => setShowFetchModal(false)}
           onSubmit={handleFetchAPI}
           executing={executing === 'fetch'}
@@ -193,7 +193,7 @@ export default function CommandBar({
   )
 }
 
-function ScanDataModal({
+function GetDataModal({
   onClose,
   onSubmit,
   executing,
@@ -215,7 +215,7 @@ function ScanDataModal({
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-        <h2>Scan Data Source</h2>
+        <h2>Get Data</h2>
         <form onSubmit={handleSubmit}>
           <div className="form-group">
             <label>Source Type:</label>
@@ -241,7 +241,7 @@ function ScanDataModal({
               Cancel
             </button>
             <button type="submit" disabled={executing}>
-              {executing ? 'Scanning...' : 'Scan'}
+              {executing ? 'Getting Data...' : 'Get Data'}
             </button>
           </div>
         </form>
@@ -250,7 +250,7 @@ function ScanDataModal({
   )
 }
 
-function FetchAPIModal({
+function SeekAPIModal({
   onClose,
   onSubmit,
   executing,
@@ -271,7 +271,7 @@ function FetchAPIModal({
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-        <h2>Fetch API Data</h2>
+        <h2>Seek API</h2>
         <form onSubmit={handleSubmit}>
           <div className="form-group">
             <label>API Endpoint:</label>
@@ -289,7 +289,7 @@ function FetchAPIModal({
               Cancel
             </button>
             <button type="submit" disabled={executing}>
-              {executing ? 'Fetching...' : 'Fetch'}
+              {executing ? 'Seeking...' : 'Seek API'}
             </button>
           </div>
         </form>
