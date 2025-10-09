@@ -5,7 +5,6 @@ import '../styles/CommandBar.css'
 interface CommandBarProps {
   selectedCaseId: string | null
   onNewCase: () => void
-  onAnalyze: () => void
   onSimulate: () => void
   onReport: () => void
   onExport: () => void
@@ -14,7 +13,6 @@ interface CommandBarProps {
 export default function CommandBar({
   selectedCaseId,
   onNewCase,
-  onAnalyze,
   onSimulate,
   onReport,
   onExport,
@@ -120,23 +118,13 @@ export default function CommandBar({
         </button>
 
         <button
-          className="cmd-bar-btn analyze"
-          onClick={onAnalyze}
-          disabled={!selectedCaseId}
-          title="Run pattern correlation analysis"
-        >
-          <span className="icon">📊</span>
-          Analyze
-        </button>
-
-        <button
-          className="cmd-bar-btn simulate"
+          className="cmd-bar-btn simulate primary"
           onClick={onSimulate}
           disabled={!selectedCaseId}
-          title="Run ROSE simulation (10,000 iterations)"
+          title="Run ROSE simulation - Autonomous analysis with 10,000 iterations"
         >
           <span className="icon">▶</span>
-          Simulate
+          Run ROSE
         </button>
 
         <button

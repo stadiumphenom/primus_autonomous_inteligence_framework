@@ -7,7 +7,7 @@ import CommandPalette from './components/CommandPalette'
 import ConfirmModal from './components/ConfirmModal'
 import Auth from './components/Auth'
 import { runSystemVerification, logVerificationResults } from './services/verifier'
-import { analyzeCase, generateReport } from './services/api'
+import { generateReport } from './services/api'
 import { runSimulation } from './services/simulation'
 import './styles/App.css'
 
@@ -18,7 +18,6 @@ function App() {
   const [startWithNewCase, setStartWithNewCase] = useState(false)
   const [toast, setToast] = useState<{message: string, type: 'success' | 'error'} | null>(null)
   const [simulating, setSimulating] = useState(false)
-  const [analyzing, setAnalyzing] = useState(false)
   const [confirmModal, setConfirmModal] = useState<{title: string, message: string, action: () => void} | null>(null)
 
   const showToast = (message: string, type: 'success' | 'error' = 'success') => {
@@ -67,26 +66,12 @@ function App() {
     return <Auth />
   }
 
-  const handleAnalyze = async () => {
-    if (!selectedCase) return
-    setAnalyzing(true)
-    try {
-      await analyzeCase(selectedCase.id)
-      showToast('Analysis completed successfully')
-      refreshData()
-    } catch (error: any) {
-      showToast(`Analysis failed: ${error.message}`, 'error')
-    } finally {
-      setAnalyzing(false)
-    }
-  }
-
   const handleSimulate = async () => {
     if (!selectedCase) return
     setSimulating(true)
     try {
       await runSimulation(selectedCase.id)
-      showToast('ROSE simulation completed successfully')
+      showToast('ROSE simulation completed - Analysis ready')
       refreshData()
     } catch (error: any) {
       showToast(`Simulation failed: ${error.message}`, 'error')
@@ -172,17 +157,14 @@ function App() {
           onClearCases={handleClearCases}
           onClearReports={handleClearReports}
           onClearSimulations={handleClearSimulations}
-          onAnalyze={handleAnalyze}
           onSimulate={handleSimulate}
           onOpenCommandPalette={() => setShowCommandPalette(true)}
         />
         <MainContent
           selectedCase={selectedCase}
           onRunSimulation={handleSimulate}
-          onAnalyze={handleAnalyze}
           onReport={handleReport}
           simulating={simulating}
-          analyzing={analyzing}
         />
       </main>
 

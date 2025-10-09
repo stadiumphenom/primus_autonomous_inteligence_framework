@@ -8,7 +8,6 @@ interface SidebarProps {
   onClearCases: () => void
   onClearReports: () => void
   onClearSimulations: () => void
-  onAnalyze: () => void
   onSimulate: () => void
   onOpenCommandPalette: () => void
 }
@@ -19,7 +18,6 @@ export default function Sidebar({
   onClearCases,
   onClearReports,
   onClearSimulations,
-  onAnalyze,
   onSimulate,
   onOpenCommandPalette,
 }: SidebarProps) {
@@ -165,11 +163,8 @@ export default function Sidebar({
           </button>
           {expandedSections.tools && (
             <div className="section-content">
-              <button className="section-item" disabled={!selectedCaseId} onClick={onAnalyze}>
-                Analyze
-              </button>
               <button className="section-item" disabled={!selectedCaseId} onClick={onSimulate}>
-                Simulate
+                Run ROSE
               </button>
             </div>
           )}

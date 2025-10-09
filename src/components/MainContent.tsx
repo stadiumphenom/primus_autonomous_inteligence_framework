@@ -7,25 +7,20 @@ import '../styles/MainContent.css'
 interface MainContentProps {
   selectedCase: Case | null
   onRunSimulation: () => void
-  onAnalyze: () => void
   onReport: () => void
   simulating: boolean
-  analyzing: boolean
 }
 
 export default function MainContent({
   selectedCase,
   onRunSimulation,
-  onAnalyze,
   onReport,
   simulating,
-  analyzing,
 }: MainContentProps) {
   const [notes, setNotes] = useState<Note[]>([])
   const [resources, setResources] = useState<Resource[]>([])
   const [simulations, setSimulations] = useState<Simulation[]>([])
-  const [activeTab, setActiveTab] = useState<'overview' | 'notes' | 'resources' | 'analysis' | 'simulations'>('overview')
-  const [analysis] = useState<any>(null)
+  const [activeTab, setActiveTab] = useState<'overview' | 'notes' | 'resources' | 'simulations'>('overview')
 
   useEffect(() => {
     if (selectedCase) {
@@ -68,11 +63,8 @@ export default function MainContent({
           <span className={`status-badge ${selectedCase.status}`}>{selectedCase.status}</span>
         </div>
         <div className="header-actions">
-          <button onClick={onAnalyze} disabled={analyzing} className="action-btn">
-            {analyzing ? 'Analyzing...' : 'Analyze'}
-          </button>
-          <button onClick={onRunSimulation} disabled={simulating} className="action-btn">
-            {simulating ? 'Running...' : 'Simulate'}
+          <button onClick={onRunSimulation} disabled={simulating} className="action-btn primary">
+            {simulating ? 'Running ROSE...' : 'Run ROSE'}
           </button>
           <button onClick={onReport} className="action-btn">
             Report
@@ -100,23 +92,16 @@ export default function MainContent({
           Resources ({resources.length})
         </button>
         <button
-          className={`tab ${activeTab === 'analysis' ? 'active' : ''}`}
-          onClick={() => setActiveTab('analysis')}
-        >
-          Analysis
-        </button>
-        <button
           className={`tab ${activeTab === 'simulations' ? 'active' : ''}`}
           onClick={() => setActiveTab('simulations')}
         >
-          Simulations ({simulations.length})
+          Analysis ({simulations.length})
         </button>
       </div>
 
       <CommandBar
         selectedCaseId={selectedCase.id}
         onNewCase={() => {}}
-        onAnalyze={onAnalyze}
         onSimulate={onRunSimulation}
         onReport={onReport}
         onExport={() => {}}
@@ -150,11 +135,8 @@ export default function MainContent({
             <div className="overview-section">
               <h2>Quick Actions</h2>
               <div className="quick-actions">
-                <button onClick={onAnalyze} disabled={analyzing} className="quick-action-btn">
-                  Run Analysis
-                </button>
                 <button onClick={onRunSimulation} disabled={simulating} className="quick-action-btn">
-                  Run Simulation
+                  Run ROSE Simulation
                 </button>
                 <button onClick={onReport} className="quick-action-btn">
                   Generate Report
@@ -341,34 +323,10 @@ export default function MainContent({
           />
         )}
 
-        {activeTab === 'analysis' && (
-          <div className="analysis-view">
-            {!analysis ? (
-              <div className="tab-empty">
-                No analysis available. Click the Analyze button to generate insights.
-              </div>
-            ) : (
-              <div className="analysis-content">
-                <h2>Analysis Results</h2>
-                <div className="analysis-stats">
-                  <div className="stat">
-                    <span className="label">Quality Score</span>
-                    <span className="value">{analysis.quality?.score || 'N/A'}</span>
-                  </div>
-                  <div className="stat">
-                    <span className="label">Data Points</span>
-                    <span className="value">{analysis.summary?.total_notes + analysis.summary?.total_resources || 0}</span>
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-
         {activeTab === 'simulations' && (
           <div className="simulations-view">
             {simulations.length === 0 ? (
-              <div className="tab-empty">No simulations yet. Run a ROSE simulation to see results.</div>
+              <div className="tab-empty">No analysis yet. Click "Run ROSE" to analyze all case data and generate probable outcomes.</div>
             ) : (
               simulations.map((sim) => (
                 <div key={sim.id} className="simulation-card">
