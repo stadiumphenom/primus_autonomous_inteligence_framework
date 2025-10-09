@@ -178,9 +178,9 @@ function App() {
           setStartWithNewCase(true)
           setShowCommandPalette(true)
         }}
-        onScanData={() => {}}
-        onFetchAPI={() => {}}
-        onImport={() => {}}
+        onScanData={() => setShowCommandPalette(true)}
+        onFetchAPI={() => setShowCommandPalette(true)}
+        onImport={() => setShowCommandPalette(true)}
         onExport={handleExport}
         hasCaseSelected={!!selectedCase}
       />
@@ -192,6 +192,9 @@ function App() {
           onClearCases={handleClearCases}
           onClearReports={handleClearReports}
           onClearSimulations={handleClearSimulations}
+          onAnalyze={handleAnalyze}
+          onSimulate={handleSimulate}
+          onOpenCommandPalette={() => setShowCommandPalette(true)}
         />
         <MainContent
           selectedCase={selectedCase}

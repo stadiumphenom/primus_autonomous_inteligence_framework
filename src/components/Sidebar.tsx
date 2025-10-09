@@ -8,6 +8,9 @@ interface SidebarProps {
   onClearCases: () => void
   onClearReports: () => void
   onClearSimulations: () => void
+  onAnalyze: () => void
+  onSimulate: () => void
+  onOpenCommandPalette: () => void
 }
 
 export default function Sidebar({
@@ -16,6 +19,9 @@ export default function Sidebar({
   onClearCases,
   onClearReports,
   onClearSimulations,
+  onAnalyze,
+  onSimulate,
+  onOpenCommandPalette,
 }: SidebarProps) {
   const [cases, setCases] = useState<Case[]>([])
   const [loading, setLoading] = useState(true)
@@ -136,13 +142,13 @@ export default function Sidebar({
           </button>
           {expandedSections.operations && (
             <div className="section-content">
-              <button className="section-item" disabled={!selectedCaseId}>
+              <button className="section-item" disabled={!selectedCaseId} onClick={onOpenCommandPalette}>
                 Resources
               </button>
-              <button className="section-item" disabled={!selectedCaseId}>
+              <button className="section-item" disabled={!selectedCaseId} onClick={onOpenCommandPalette}>
                 Notes
               </button>
-              <button className="section-item" disabled={!selectedCaseId}>
+              <button className="section-item" disabled={!selectedCaseId} onClick={onOpenCommandPalette}>
                 Simulations
               </button>
             </div>
@@ -159,13 +165,13 @@ export default function Sidebar({
           </button>
           {expandedSections.tools && (
             <div className="section-content">
-              <button className="section-item" disabled={!selectedCaseId}>
+              <button className="section-item" disabled={!selectedCaseId} onClick={onOpenCommandPalette}>
                 Scan Data
               </button>
-              <button className="section-item" disabled={!selectedCaseId}>
+              <button className="section-item" disabled={!selectedCaseId} onClick={onAnalyze}>
                 Analyze
               </button>
-              <button className="section-item" disabled={!selectedCaseId}>
+              <button className="section-item" disabled={!selectedCaseId} onClick={onSimulate}>
                 Simulate
               </button>
             </div>
