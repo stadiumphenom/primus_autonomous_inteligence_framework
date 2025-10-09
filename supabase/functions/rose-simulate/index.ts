@@ -702,25 +702,73 @@ function generateClueAnalysis(
   const lowercaseScenario = scenario.toLowerCase();
 
   const who = extractWho(scenario, notes, resources);
-  const what = extractWhat(scenario, notes);
+  const what = extractWhat(scenario, notes, resources);
   const where = extractWhere(scenario, notes, resources);
-  const when = extractWhen(scenario, notes);
-  const why = extractWhy(scenario, notes, reflection);
+  const when = extractWhen(scenario, notes, resources);
+  const why = extractWhy(scenario, notes, resources, reflection);
   const how = extractHow(scenario, notes, resources);
 
   return { who, what, where, when, why, how };
 }
 
+// Helper function to extract all text content from notes and resources
+function extractAllContent(notes: any[], resources: any[]): string {
+  const textParts: string[] = [];
+
+  // Extract from notes
+  notes.forEach((note: any) => {
+    if (note.content) {
+      textParts.push(note.content);
+    }
+  });
+
+  // Extract from resources
+  resources.forEach((resource: any) => {
+    const content = resource.content || {};
+    if (content.title) textParts.push(content.title);
+    if (content.description) textParts.push(content.description);
+    if (content.textContent) textParts.push(content.textContent);
+    if (content.items && Array.isArray(content.items)) {
+      content.items.forEach((item: any) => {
+        if (item.title) textParts.push(item.title);
+        if (item.description) textParts.push(item.description);
+      });
+    }
+  });
+
+  return textParts.join(' ');
+}
+
 function extractWho(scenario: string, notes: any[], resources: any[]): string {
+  // Extract actual names from resource content
+  const allText = extractAllContent(notes, resources);
+
+  // Look for names in format "FirstName LastName" or "FirstName MiddleName LastName"
+  const namePattern = /\b([A-Z][a-z]+ (?:[A-Z][a-z]+ )?[A-Z][a-z]+)\b/g;
+  const names = allText.match(namePattern);
+
+  if (names && names.length > 0) {
+    // Deduplicate and return top 3 names
+    const uniqueNames = [...new Set(names)].slice(0, 3);
+    if (uniqueNames.length === 1) {
+      return uniqueNames[0];
+    } else if (uniqueNames.length === 2) {
+      return `${uniqueNames[0]} and ${uniqueNames[1]}`;
+    } else {
+      return `${uniqueNames[0]}, ${uniqueNames[1]}, and ${uniqueNames[2]}`;
+    }
+  }
+
+  // Fallback to generic descriptions
   const hasMultipleSources = resources.length >= 2;
   const hasObservations = notes.some((n: any) => n.type === 'observation');
 
   if (hasMultipleSources && hasObservations) {
-    return 'Multiple parties identified through cross-referenced evidence and observational data';
+    return 'Multiple parties identified through cross-referenced evidence';
   }
 
   if (notes.length >= 3) {
-    return 'Subject(s) identified through evidence patterns in available notes';
+    return 'Subject(s) identified through evidence patterns';
   }
 
   if (notes.length > 0) {
@@ -730,7 +778,42 @@ function extractWho(scenario: string, notes: any[], resources: any[]): string {
   return 'Unknown - insufficient identification data';
 }
 
-function extractWhat(scenario: string, notes: any[]): string {
+function extractWhat(scenario: string, notes: any[], resources: any[]): string {
+  // Extract actual incident description from content
+  const allText = extractAllContent(notes, resources);
+
+  // Look for incident keywords
+  const incidentPatterns = [
+    /\b(disappear(?:ed|ance)|missing|abduct(?:ed|ion)|murder(?:ed)?|kill(?:ed|ing)|attack(?:ed)?|assault(?:ed)?|theft|robbery|crime)\b/gi
+  ];
+
+  const incidents: string[] = [];
+  incidentPatterns.forEach(pattern => {
+    const matches = allText.match(pattern);
+    if (matches) {
+      matches.forEach(match => incidents.push(match.toLowerCase()));
+    }
+  });
+
+  if (incidents.length > 0) {
+    const uniqueIncidents = [...new Set(incidents)];
+    // Return most specific incident type
+    if (uniqueIncidents.some(i => i.includes('disappear') || i.includes('missing'))) {
+      return 'Disappearance / Missing person case';
+    }
+    if (uniqueIncidents.some(i => i.includes('murder') || i.includes('kill'))) {
+      return 'Homicide investigation';
+    }
+    if (uniqueIncidents.some(i => i.includes('abduct'))) {
+      return 'Abduction case';
+    }
+    if (uniqueIncidents.some(i => i.includes('attack') || i.includes('assault'))) {
+      return 'Assault investigation';
+    }
+    return `${uniqueIncidents[0].charAt(0).toUpperCase() + uniqueIncidents[0].slice(1)} incident`;
+  }
+
+  // Fallback to scenario-based descriptions
   const lowercaseScenario = scenario.toLowerCase();
 
   if (lowercaseScenario.includes('convergent') || lowercaseScenario.includes('clustering')) {
@@ -753,39 +836,80 @@ function extractWhat(scenario: string, notes: any[]): string {
 }
 
 function extractWhere(scenario: string, notes: any[], resources: any[]): string {
+  // Extract actual locations from content
+  const allText = extractAllContent(notes, resources);
+
+  // Look for location patterns: "in/at/from [Place Name]", city/state formats
+  const locationPatterns = [
+    /(?:in|at|from|near)\s+([A-Z][a-z]+(?:\s+[A-Z][a-z]+)*,?\s*(?:[A-Z]{2})?)/g,
+    /\b([A-Z][a-z]+,\s*[A-Z]{2})\b/g,  // City, ST format
+    /\b([A-Z][a-z]+\s+(?:County|City|Town|Village))/g
+  ];
+
+  const locations: string[] = [];
+  locationPatterns.forEach(pattern => {
+    const matches = allText.match(pattern);
+    if (matches) {
+      matches.forEach(match => {
+        // Clean up location text
+        const cleaned = match.replace(/^(in|at|from|near)\s+/i, '').trim();
+        if (cleaned.length > 2 && cleaned.length < 50) {
+          locations.push(cleaned);
+        }
+      });
+    }
+  });
+
+  if (locations.length > 0) {
+    // Return most specific location (usually the longest match)
+    const uniqueLocations = [...new Set(locations)];
+    return uniqueLocations.sort((a, b) => b.length - a.length)[0];
+  }
+
+  // Fallback checks
   const hasLocationData = notes.some((n: any) =>
     n.content?.toLowerCase().includes('location') ||
-    n.content?.toLowerCase().includes('place') ||
-    n.content?.toLowerCase().includes('where')
-  );
-
-  const hasResourceLocations = resources.some((r: any) =>
-    r.source?.toLowerCase().includes('http') ||
-    r.metadata?.location
+    n.content?.toLowerCase().includes('place')
   );
 
   if (hasLocationData) {
     return 'Location referenced in case notes';
   }
 
-  if (hasResourceLocations) {
-    return 'Geographic context inferred from resource metadata';
-  }
-
-  if (resources.length > 0) {
-    return 'Context suggested by resource origins';
-  }
-
   return 'Location unknown - no spatial references in data';
 }
 
-function extractWhen(scenario: string, notes: any[]): string {
-  const lowercaseScenario = scenario.toLowerCase();
+function extractWhen(scenario: string, notes: any[], resources: any[]): string {
+  // Extract actual dates/times from content
+  const allText = extractAllContent(notes, resources);
 
+  // Look for date patterns
+  const datePatterns = [
+    /\b(January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2},?\s+\d{4}\b/g,
+    /\b\d{1,2}\/\d{1,2}\/\d{2,4}\b/g,
+    /\b\d{4}-\d{2}-\d{2}\b/g,
+    /\b(19|20)\d{2}\b/g  // Just years
+  ];
+
+  const dates: string[] = [];
+  datePatterns.forEach(pattern => {
+    const matches = allText.match(pattern);
+    if (matches) {
+      matches.forEach(match => dates.push(match.trim()));
+    }
+  });
+
+  if (dates.length > 0) {
+    // Return first/earliest date found
+    const uniqueDates = [...new Set(dates)];
+    return uniqueDates[0];
+  }
+
+  // Fallback to generic timeframe
+  const lowercaseScenario = scenario.toLowerCase();
   const hasTimeData = notes.some((n: any) =>
     n.content?.toLowerCase().includes('time') ||
-    n.content?.toLowerCase().includes('date') ||
-    n.created_at
+    n.content?.toLowerCase().includes('date')
   );
 
   if (hasTimeData && (lowercaseScenario.includes('clustering') || lowercaseScenario.includes('temporal'))) {
@@ -803,7 +927,7 @@ function extractWhen(scenario: string, notes: any[]): string {
   return 'Timing undetermined - no temporal markers available';
 }
 
-function extractWhy(scenario: string, notes: any[], reflection: ReflectionResult): string {
+function extractWhy(scenario: string, notes: any[], resources: any[], reflection: ReflectionResult): string {
   const lowercaseScenario = scenario.toLowerCase();
 
   if (reflection.data_quality < 0.3) {
@@ -945,19 +1069,71 @@ function extractNamedEntities(caseData: any): NamedEntity[] {
     }
   });
 
+  // CRITICAL FIX: Extract content from resources.content fields
   resources.forEach((resource: any) => {
-    const url = resource.source || '';
-    if (url.includes('http')) {
-      try {
-        const urlObj = new URL(url);
-        entities.push({
-          text: urlObj.hostname,
-          type: 'place',
-          source: `Resource: ${resource.id?.substring(0, 8) || 'unknown'}`,
-          confidence: 0.5
+    const content = resource.content || {};
+    const resourceId = resource.id?.substring(0, 8) || 'unknown';
+
+    // Build searchable text from resource content
+    const searchableText = [
+      content.title || '',
+      content.description || '',
+      content.textContent || '',
+      JSON.stringify(content.headings || {}),
+      JSON.stringify(content.items || [])
+    ].join(' ');
+
+    if (searchableText.length > 10) {
+      // Extract people from resource content
+      const people = searchableText.match(personPatterns);
+      if (people) {
+        people.forEach((person: string) => {
+          entities.push({
+            text: person.trim(),
+            type: 'person',
+            source: `Resource: ${resourceId}`,
+            confidence: 0.8  // Higher confidence from structured web data
+          });
         });
-      } catch (e) {
-        // Invalid URL, skip
+      }
+
+      // Extract places from resource content
+      const places = searchableText.match(placePatterns);
+      if (places) {
+        places.forEach((place: string) => {
+          entities.push({
+            text: place.trim(),
+            type: 'place',
+            source: `Resource: ${resourceId}`,
+            confidence: 0.75
+          });
+        });
+      }
+
+      // Extract times from resource content
+      const times = searchableText.match(timePatterns);
+      if (times) {
+        times.forEach((time: string) => {
+          entities.push({
+            text: time.trim(),
+            type: 'time',
+            source: `Resource: ${resourceId}`,
+            confidence: 0.85
+          });
+        });
+      }
+
+      // Extract objects from resource content
+      const objects = searchableText.match(objectPatterns);
+      if (objects) {
+        objects.forEach((obj: string) => {
+          entities.push({
+            text: obj.trim(),
+            type: 'object',
+            source: `Resource: ${resourceId}`,
+            confidence: 0.7
+          });
+        });
       }
     }
   });
