@@ -67,6 +67,7 @@ export default function CaseDetail({ caseData }: CaseDetailProps) {
   }
 
   const handleAnalyze = async () => {
+    alert('Analyze button clicked!')
     console.log('[CaseDetail] Analyze clicked, case_id:', caseData.id)
     setAnalyzing(true)
     try {
