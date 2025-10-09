@@ -285,7 +285,80 @@ export default function CaseDetail({ caseData }: CaseDetailProps) {
                           <span className="confidence">{outcome.confidence}% confidence</span>
                         </div>
                         <h4>{outcome.scenario}</h4>
-                        <p>{outcome.reasoning}</p>
+
+                        {outcome.what_happened && (
+                          <div className="conclusion-section">
+                            <strong>What Happened:</strong>
+                            <p>{outcome.what_happened}</p>
+                          </div>
+                        )}
+
+                        {outcome.who_involved && (
+                          <div className="conclusion-section">
+                            <strong>Who Is Involved:</strong>
+                            <p>{outcome.who_involved}</p>
+                          </div>
+                        )}
+
+                        {outcome.where_when && (
+                          <div className="conclusion-section">
+                            <strong>Where & When:</strong>
+                            <p>{outcome.where_when}</p>
+                          </div>
+                        )}
+
+                        {outcome.probable_outcome && (
+                          <div className="conclusion-section">
+                            <strong>Probable Outcome:</strong>
+                            <p>{outcome.probable_outcome}</p>
+                          </div>
+                        )}
+
+                        {outcome.contradictions && outcome.contradictions.length > 0 && (
+                          <div className="conclusion-section">
+                            <strong>Contradictions:</strong>
+                            <ul>
+                              {outcome.contradictions.map((c: string, idx: number) => (
+                                <li key={idx}>{c}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+
+                        {outcome.anomalies && outcome.anomalies.length > 0 && (
+                          <div className="conclusion-section">
+                            <strong>Anomalies:</strong>
+                            <ul>
+                              {outcome.anomalies.map((a: string, idx: number) => (
+                                <li key={idx}>{a}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+
+                        <div className="conclusion-section reasoning">
+                          <strong>Analysis:</strong>
+                          <p>{outcome.reasoning}</p>
+                        </div>
+
+                        {outcome.key_sources && (
+                          <div className="conclusion-section sources">
+                            <strong>Data Sources:</strong>
+                            <p>{outcome.key_sources}</p>
+                          </div>
+                        )}
+
+                        {outcome.contributing_patterns && outcome.contributing_patterns.length > 0 && (
+                          <div className="conclusion-section patterns">
+                            <strong>Key Patterns:</strong>
+                            <div className="pattern-tags">
+                              {outcome.contributing_patterns.map((p: string, idx: number) => (
+                                <span key={idx} className="pattern-tag">{p}</span>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
                         {outcome.reflection && (
                           <div className="reflection-badge">
                             <span className="reflection-icon">🔍</span>
