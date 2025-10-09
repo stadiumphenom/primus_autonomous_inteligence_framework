@@ -1,7 +1,102 @@
 # PRIMUS Intelligence Framework – Version Log
 
+## v5.0 ROSE Crime Resolution — October 9, 2025
+**Status:** ✅ ACTIVE & PERMANENT
+
+**Major System Upgrade: ROSE v5.0 Crime Resolution Mode**
+
+**ROSE is now an active crime-solving system, not a passive simulator.**
+
+### Embedded Protocols (Permanent)
+
+**Protocol 1: Crime Resolution Mode**
+- Objective: Solve cases using full forensic logic
+- Method: 5 complete hypotheses with WHO/WHAT/WHEN/WHERE/WHY/HOW framework
+- Validation: Multi-layer (logical, temporal, behavioral, evidence-based)
+- Output: Structured forensic reports with confidence breakdown
+- Cross-checks: Timeline gaps, actor contradictions, data inconsistencies
+
+**Protocol 2: Forensic Analysis Precursor**
+- Goal: Detect patterns, anomalies, missing links before simulation
+- Process: Named entity extraction, timeline reconstruction, pattern detection
+- Output: Analysis summary with high-signal leads and data quality rating
+- Trigger: Always run first if data volume ≥ 3 notes + resources
+
+### Core Features
+
+**Forensic Intelligence Engine:**
+- 10,000 Monte Carlo iterations per simulation
+- Named entity extraction (people, places, times, objects)
+- Timeline reconstruction with gap detection (50%+ threshold)
+- Behavioral plausibility assessment (psychological realism scoring)
+- Causal anomaly detection (contradiction analysis)
+- Spatial-event clustering (location pattern analysis)
+- Entity-event matrix (involvement scoring)
+- Visual logic maps (timeline/location/entity/anomaly summaries)
+- Supporting evidence citations (note + resource references)
+
+**Validation Layers:**
+- Logical consistency (internal coherence check)
+- Temporal coherence (timeline validation with 85% threshold)
+- Evidence match (data correlation scoring 60%+ threshold)
+- Behavioral plausibility (70%+ threshold for acceptance)
+- Adjusted confidence formula: base × logic × plausibility × temporal × evidence × behavioral
+
+**Confidence Thresholds:**
+- HIGH (70-100%): Strong investigative lead
+- MODERATE (40-69%): Plausible scenario requiring validation
+- LOW (20-39%): Speculative pathway needing evidence
+- CRITICAL (<20%): Insufficient data or contradictory evidence
+
+### System Behavior
+
+**Mandatory Execution Flow:**
+1. Run forensic analysis if data ≥ 3 points
+2. Execute 10,000 iteration simulation
+3. Generate 5 hypotheses with full forensic framework
+4. Apply multi-layer validation and confidence adjustment
+5. Store results with complete metadata
+6. Provide structured markdown output
+7. Identify "Most Likely Resolution" if confidence ≥40%
+8. Issue investigative recommendations for unsolved cases
+
+**Configuration Files:**
+- `ROSE_PROTOCOLS.md` - Comprehensive protocol specification (permanent documentation)
+- `src/config/rose.config.ts` - TypeScript configuration constants
+- `supabase/functions/rose-simulate/index.ts` - Core logic (1,175 lines)
+
+### Build Metrics
+
+- Edge Functions: 8 active
+- ROSE Logic: 1,175 lines of forensic reasoning
+- TypeScript: Zero errors
+- Database: 5 tables with full RLS
+- Protocol Status: PERMANENT & ACTIVE
+
+### Verification Steps
+
+1. Check `ROSE_PROTOCOLS.md` exists
+2. Verify `src/config/rose.config.ts` configuration
+3. Confirm edge function deployment (rose-simulate)
+4. Run simulation on any case with 3+ data points
+5. Verify output includes WHO/WHAT/WHEN/WHERE/WHY/HOW
+6. Check confidence breakdown and reflection metrics
+7. Validate visual logic map presence
+8. Confirm supporting evidence citations
+
+### Documentation
+
+- **ROSE_PROTOCOLS.md** - Full protocol specification
+- **SYSTEM_STATUS.md** - Updated with ROSE v5.0 details
+- **src/config/rose.config.ts** - Configuration constants
+- **README.md** - Project overview (includes ROSE v5.0 reference)
+
+**This is a PERMANENT system upgrade. All future simulations will follow Crime Resolution Mode protocols.**
+
+---
+
 ## v4.2 Stable — October 8, 2025
-**Status:** ✅ Verified and Operational
+**Status:** Superseded by v5.0
 
 **Build Summary:**
 - **Live Open-Data Search:** Real-time public data discovery
@@ -161,21 +256,28 @@
 
 ## Roadmap
 
-### v4.3 (Planned)
+### v5.1 (Planned)
+- **ROSE Learning System:** Multi-case pattern library
+- **Behavioral Signature Database:** Cross-case recognition
+- **Timeline Visualization:** D3.js or Mermaid diagrams
+- **Entity Relationship Graphs:** Interactive network maps
+- **Evidence Correlation Matrix:** Visual cross-reference system
+
+### v5.2 (Near-term)
+- **Pattern Reuse Library:** Store and link similar cases
+- **Comparative Analysis:** Case similarity scoring
+- **Predictive Lead Generation:** Proactive investigation suggestions
 - **Rate Limit Dashboard:** Visual quota display
 - **Search History:** Track and replay queries
-- **Advanced Filters:** Filter resources by source/type/date
-- **Batch Summarization:** Multi-case insights
-- **Export Enhancements:** Custom formats
 
-### v5.0 (Future)
+### v6.0 (Future)
 - **Natural Language Search:** AI-powered query understanding
 - **Real-time Data Streams:** Live RSS/API monitoring
 - **Collaborative Cases:** Multi-user investigations
-- **Advanced Visualization:** Network graphs, timelines
+- **Advanced Filters:** Filter resources by source/type/date
 - **Custom Data Sources:** User-defined API integrations
 
-### v6.0 (Long-term)
+### v7.0 (Long-term)
 - **Plugin System:** Extensible module architecture
 - **Machine Learning:** Predictive pattern detection
 - **Data Lake:** Large-scale dataset management
@@ -188,12 +290,26 @@
 
 To verify the current version:
 
+### v5.0 Verification:
 1. **Login to PRIMUS**
-2. **Check "Primus System Log" case**
-3. **Verify version note shows "v4.2 Stable" with ✅ status**
-4. **Test live search in Resources tab**
-5. **Confirm rate limiting (try 4 searches in 1 minute)**
-6. **Generate auto-summary**
+2. **Check system files:**
+   - Verify `ROSE_PROTOCOLS.md` exists in project root
+   - Verify `src/config/rose.config.ts` exists
+   - Check `SYSTEM_STATUS.md` shows "v5.0" and "ROSE CRIME RESOLUTION MODE ACTIVE"
+3. **Run a simulation:**
+   - Create or select a case with 3+ data points
+   - Click "Simulate" button
+   - Verify output includes 5 hypotheses with WHO/WHAT/WHEN/WHERE/WHY/HOW
+   - Check confidence breakdown shows all metrics
+   - Confirm visual logic map is present
+4. **Check database:**
+   - Query simulations table for recent results
+   - Verify parameters include `rose_version: "5.0"` and `mode: "clue"`
+
+### Legacy Features (v4.2):
+- Test live search in Resources tab
+- Confirm rate limiting (try 4 searches in 1 minute)
+- Generate auto-summary
 
 Or check via console:
 ```javascript
@@ -223,12 +339,12 @@ Each version includes:
 
 ---
 
-**Current Version:** v4.2 Stable
-**Last Updated:** October 8, 2025
-**Next Release:** v4.3 (TBD)
+**Current Version:** v5.0 ROSE Crime Resolution Mode
+**Last Updated:** October 9, 2025
+**Next Release:** v5.1 (Learning System + Visualization)
 
-*Built with clarity. Powered by simulation. Guided by ethics.*
+*Built with clarity. Powered by forensic intelligence. Guided by ethics.*
 
 ---
 
-> PRIMUS ready. Build complete. Iteration stable.
+> PRIMUS ready. ROSE v5.0 Crime Resolution Mode active. Protocols embedded. System operational.
