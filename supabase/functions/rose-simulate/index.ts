@@ -405,7 +405,7 @@ function checkHumanPlausibility(
     } else {
       score = 0.9;
       reason = 'Plausible: backed by substantial evidence';
-    }
+    } 
   } else if (lowercaseScenario.includes('convergent') || lowercaseScenario.includes('correlation')) {
     const hasPatternData = notes.length >= 3;
     if (hasPatternData) {
