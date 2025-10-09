@@ -1,5 +1,6 @@
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { extractCaseData, generateHypotheses, calculateEvidenceBasedConfidence } from './analyzer.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -126,45 +127,56 @@ Deno.serve(async (req: Request) => {
     trace(`[ROSE] People: ${peopleCount}, Orgs: ${orgCount}, Vehicles: ${vehicleCount}, Evidence: ${evidenceCount}`);
     trace(`[ROSE] Comms: ${commCount}, Financial: ${financialCount}, Events: ${eventCount}, Locations: ${locationCount}`);
 
+    trace(`[ROSE] Extracting case data and analyzing patterns...`);
+
     const allText = extractAllContent(caseData.notes || [], caseData.resources || []);
     trace(`[ROSE] Extracted ${allText.length} characters for analysis`);
 
-    const names = extractNames(allText);
-    const extractedLocations = extractLocations(allText);
-    const dates = extractDates(allText);
-    const incidents = extractIncidents(allText);
-    const keywords = extractKeywords(allText);
-
-    trace(`[ROSE] Extracted: ${names.length} names, ${extractedLocations.length} location refs, ${dates.length} dates`);
-
-    const contradictions = findContradictions(caseData.notes || [], caseData.resources || []);
-    const anomalies = detectAnomalies(caseData.notes || [], caseData.resources || []);
-
-    trace(`[ROSE] Running ${run_count} simulation cycles...`);
-
-    const scenarios = buildScenarios(
-      allText,
+    const caseAnalysis = extractCaseData(
       caseData,
+      caseData.resources || [],
+      caseData.notes || [],
       people || [],
-      organizations || [],
+      locations || [],
       vehicles || [],
       evidence || [],
       communications || [],
-      financialRecords || [],
-      entities || [],
-      locations || [],
-      timelineEvents || [],
-      relationships || [],
-      names,
-      extractedLocations,
-      dates,
-      incidents,
-      keywords,
-      contradictions,
-      anomalies,
-      noteCount,
-      resourceCount
+      financialRecords || []
     );
+
+    trace(`[ROSE] Case Analysis Complete:`);
+    trace(`  - Victim: ${caseAnalysis.victim.name}, Age: ${caseAnalysis.victim.age || 'Unknown'}`);
+    trace(`  - Timeline entries: ${caseAnalysis.timeline.length}`);
+    trace(`  - Locations identified: ${caseAnalysis.locations.length}`);
+    trace(`  - Witnesses: ${caseAnalysis.witnesses.length}`);
+    trace(`  - Evidence items: ${caseAnalysis.evidence.length}`);
+    trace(`  - Information gaps: ${caseAnalysis.gaps.length}`);
+
+    trace(`[ROSE] Generating investigative hypotheses...`);
+
+    const hypotheses = generateHypotheses(caseAnalysis, allText);
+
+    const scenarios = hypotheses.map((hyp, idx) => ({
+      rank: idx + 1,
+      scenario: hyp.theory,
+      confidence: calculateEvidenceBasedConfidence(hyp, caseAnalysis),
+      reasoning: buildHypothesisReasoning(hyp, caseAnalysis),
+      supporting_evidence: hyp.supporting.join('\n'),
+      contradicting_evidence: hyp.contradicting.join('\n'),
+      geographic_focus: hyp.geographicFocus.join(', '),
+      search_areas: hyp.searchAreas.join('\n'),
+      next_steps: hyp.nextSteps.join('\n'),
+      information_gaps: caseAnalysis.gaps.map(g => `[${g.priority.toUpperCase()}] ${g.category}: ${g.description}`).join('\n'),
+      victim_profile: `${caseAnalysis.victim.name}, Age ${caseAnalysis.victim.age || '?'}, Last seen: ${caseAnalysis.victim.lastSeen || 'Unknown'}`,
+      timeline_summary: caseAnalysis.timeline.slice(0, 5).map(t => `${t.date}: ${t.event}`).join('\n'),
+      pattern_analysis: {
+        temporal: caseAnalysis.patterns.temporal.join('; '),
+        geographic: caseAnalysis.patterns.geographic.join('; '),
+        behavioral: caseAnalysis.patterns.behavioral.join('; '),
+        social: caseAnalysis.patterns.social.join('; ')
+      },
+      data_quality: calculateDataQuality(caseAnalysis),
+    }));
 
     trace(`[ROSE] Generated ${scenarios.length} probability scenarios`);
 
@@ -214,6 +226,90 @@ Deno.serve(async (req: Request) => {
     });
   }
 });
+
+function buildHypothesisReasoning(hypothesis: any, caseAnalysis: any): string {
+  const parts = [];
+
+  parts.push(`HYPOTHESIS: ${hypothesis.theory}`);
+
+  if (hypothesis.supporting.length > 0) {
+    parts.push(`\nSUPPORTING FACTORS (${hypothesis.supporting.length}):`);
+    hypothesis.supporting.forEach((s: string, i: number) => {
+      parts.push(`  ${i + 1}. ${s}`);
+    });
+  }
+
+  if (hypothesis.contradicting.length > 0) {
+    parts.push(`\nCONTRADICTING FACTORS (${hypothesis.contradicting.length}):`);
+    hypothesis.contradicting.forEach((c: string, i: number) => {
+      parts.push(`  ${i + 1}. ${c}`);
+    });
+  }
+
+  parts.push(`\nDATA ANALYZED:`);
+  parts.push(`  - ${caseAnalysis.timeline.length} timeline events`);
+  parts.push(`  - ${caseAnalysis.locations.length} locations`);
+  parts.push(`  - ${caseAnalysis.witnesses.length} witness accounts`);
+  parts.push(`  - ${caseAnalysis.evidence.length} evidence items`);
+
+  if (caseAnalysis.patterns.temporal.length > 0) {
+    parts.push(`\nTEMPORAL PATTERNS: ${caseAnalysis.patterns.temporal.join(', ')}`);
+  }
+
+  if (caseAnalysis.patterns.geographic.length > 0) {
+    parts.push(`GEOGRAPHIC PATTERNS: ${caseAnalysis.patterns.geographic.join(', ')}`);
+  }
+
+  return parts.join('\n');
+}
+
+function calculateDataQuality(caseAnalysis: any): string {
+  let score = 0;
+  const factors = [];
+
+  if (caseAnalysis.evidence.length > 0) {
+    score += 25;
+    factors.push(`${caseAnalysis.evidence.length} evidence items`);
+  } else {
+    factors.push('No physical evidence logged');
+  }
+
+  if (caseAnalysis.witnesses.length > 0) {
+    score += 25;
+    factors.push(`${caseAnalysis.witnesses.length} witnesses`);
+  } else {
+    factors.push('No witness statements');
+  }
+
+  if (caseAnalysis.timeline.length > 3) {
+    score += 20;
+    factors.push(`Detailed timeline (${caseAnalysis.timeline.length} events)`);
+  } else if (caseAnalysis.timeline.length > 0) {
+    score += 10;
+    factors.push(`Limited timeline (${caseAnalysis.timeline.length} events)`);
+  } else {
+    factors.push('No timeline data');
+  }
+
+  if (caseAnalysis.locations.length > 2) {
+    score += 15;
+    factors.push(`${caseAnalysis.locations.length} locations mapped`);
+  } else if (caseAnalysis.locations.length > 0) {
+    score += 5;
+    factors.push(`${caseAnalysis.locations.length} location(s)`);
+  }
+
+  if (caseAnalysis.gaps.length < 3) {
+    score += 15;
+    factors.push('Minimal information gaps');
+  } else {
+    factors.push(`${caseAnalysis.gaps.length} information gaps identified`);
+  }
+
+  const quality = score >= 75 ? 'Very High' : score >= 50 ? 'High' : score >= 30 ? 'Medium' : 'Low';
+
+  return `${quality} (${score}/100) - ${factors.join(', ')}`;
+}
 
 function extractAllContent(notes: any[], resources: any[]): string {
   const parts: string[] = [];
