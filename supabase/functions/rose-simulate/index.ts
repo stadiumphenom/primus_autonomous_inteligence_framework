@@ -134,7 +134,12 @@ Deno.serve(async (req: Request) => {
 
     trace('[TRACE] Simulation saved successfully');
 
-    return new Response(JSON.stringify({ success: true, simulation }), {
+    return new Response(JSON.stringify({
+      success: true,
+      simulation,
+      trace: traceLog,
+      timestamp: new Date().toISOString()
+    }), {
       headers: {
         ...corsHeaders,
         'Content-Type': 'application/json',
