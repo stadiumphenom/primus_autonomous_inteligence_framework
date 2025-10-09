@@ -302,7 +302,7 @@ export default function MainContent({
                     <span className="note-date">{new Date(note.created_at).toLocaleString()}</span>
                   </div>
                   <p className="note-content">{note.content}</p>
-                  {note.tags.length > 0 && (
+                  {note.tags && note.tags.length > 0 && (
                     <div className="note-tags">
                       {note.tags.map((tag, i) => (
                         <span key={i} className="tag">{tag}</span>
