@@ -178,7 +178,7 @@ Deno.serve(async (req: Request) => {
       data_quality: calculateDataQuality(caseAnalysis),
     }));
 
-    trace(`[ROSE] Generated ${scenarios.length} probability scenarios`);
+    trace(`[ROSE] Generated ${scenarios.length} investigative hypotheses`);
 
     const { data: simulation, error: insertError } = await supabaseAdmin
       .from('simulations')
@@ -188,12 +188,15 @@ Deno.serve(async (req: Request) => {
         outcomes: scenarios,
         parameters: {
           case_title: caseData.title,
-          rose_version: '5.0-enhanced',
-          mode: 'investigative_reasoning',
+          rose_version: '5.0-intelligent-analysis',
+          mode: 'evidence_based_reasoning',
           notes_analyzed: noteCount,
           resources_analyzed: resourceCount,
-          contradictions_found: contradictions.length,
-          anomalies_detected: anomalies.length,
+          people_analyzed: peopleCount,
+          evidence_analyzed: evidenceCount,
+          locations_analyzed: locationCount,
+          timeline_events: caseAnalysis.timeline.length,
+          information_gaps: caseAnalysis.gaps.length,
         },
         duration_ms: 250,
       })
