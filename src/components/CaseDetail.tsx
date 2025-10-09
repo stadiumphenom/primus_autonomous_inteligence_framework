@@ -67,19 +67,15 @@ export default function CaseDetail({ caseData }: CaseDetailProps) {
   }
 
   const handleAnalyze = async () => {
-    alert('Analyze button clicked!')
-    console.log('[CaseDetail] Analyze clicked, case_id:', caseData.id)
     setAnalyzing(true)
     try {
-      console.log('[CaseDetail] Calling analyzeCase API...')
       const result = await analyzeCase(caseData.id)
-      console.log('[CaseDetail] Analysis result:', result)
       setAnalysis(result.analysis)
       await loadNotes()
       setActiveTab('analysis')
     } catch (error) {
-      console.error('[CaseDetail] Analysis error:', error)
-      alert(`Analysis failed: ${error}`)
+      console.error('Analysis error:', error)
+      alert('Analysis failed. Please try again.')
     } finally {
       setAnalyzing(false)
     }
