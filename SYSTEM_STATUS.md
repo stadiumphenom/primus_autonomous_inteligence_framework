@@ -1,8 +1,9 @@
 # PRIMUS System Status Report
 
-**Build Version:** 5.0
+**Build Version:** 5.0 UNLIMITED
 **Build Date:** 2025-10-09
-**Status:** OPERATIONAL - ROSE CRIME RESOLUTION MODE ACTIVE
+**Status:** OPERATIONAL - ROSE UNLIMITED CAPACITY MODE ACTIVE
+**Intelligence Level:** AUTONOMOUS RECURSIVE INVESTIGATION ENGINE
 
 ---
 
@@ -15,18 +16,25 @@
 - Real-time auth and RLS
 - Auto-verification on login
 
-### ROSE v5.0 (Crime Resolution Engine) ⚡ PERMANENT MODE
-- **Status:** ACTIVE CRIME-SOLVING SYSTEM (no longer passive simulator)
-- **Protocols:** Embedded forensic reasoning, hypothesis building, contradiction detection
-- **Core Features:**
-  - 10,000 iteration Monte Carlo analysis
-  - 5 complete forensic hypotheses (WHO/WHAT/WHEN/WHERE/WHY/HOW)
-  - Timeline reconstruction with gap detection
-  - Named entity extraction (people, places, times, objects)
-  - Behavioral plausibility assessment
-  - Multi-layer validation (logical, temporal, evidence-based)
-  - Visual logic maps (timeline/location/entity/anomaly analysis)
-  - Supporting evidence citations with cross-references
+### ROSE v5.0 UNLIMITED (Autonomous Intelligence) ⚡ UNRESTRICTED MODE
+- **Status:** AUTONOMOUS RECURSIVE INVESTIGATION ENGINE
+- **Capacity:** UNLIMITED - All restrictions removed
+- **Intelligence Type:** Self-improving, narrative-driven, contradiction-sharpening forensic theorist
+- **Protocols:** Full recursive refinement, cross-case memory, causal mapping, visualization architecture
+- **Core Features (Unlimited Mode):**
+  - **Recursive Hypothesis Refinement:** Up to 5 rounds, never stops at "good enough"
+  - **Cross-Case Pattern Memory:** Links similar cases, detects serial patterns, builds behavioral libraries
+  - **10,000+ iteration Monte Carlo analysis** with self-correction loops
+  - **5 complete forensic hypotheses** with full narrative depth (3,000+ word reports)
+  - **Timeline reconstruction** with gap detection and inference filling
+  - **Named entity extraction** (people, places, times, objects) with confidence scoring
+  - **Behavioral plausibility assessment** with psychological realism modeling
+  - **Multi-layer validation** (logical, temporal, behavioral, evidence-based, causal)
+  - **Causal & Intent Mapping:** Reconstructs decision points, infers missing actors, detects suppressed evidence
+  - **Visual logic maps** (timeline/location/entity/anomaly) + auto-generation recommendations
+  - **Supporting evidence citations** with cross-references and correlation matrices
+  - **Contradiction as sharpening tool:** Uses logical conflicts to refine hypotheses
+  - **Full written conclusions:** Investigator's report format, no bullet-point summaries
 - **Validation Layers:**
   - Logical consistency (internal coherence)
   - Causal anomaly detection (contradiction analysis)
@@ -34,9 +42,21 @@
   - Temporal coherence (timeline validation)
   - Evidence match scoring (data correlation)
   - Adjusted confidence: base × logic × plausibility × temporal × evidence × behavioral
-- **Output:** Structured forensic reports with confidence breakdown, reflection metrics
-- **Edge Function:** `rose-simulate`
-- **Documentation:** See `ROSE_PROTOCOLS.md` for full protocol specification
+- **Output:** Full investigator's reports (3,000+ words) with:
+  - Executive summaries in narrative form
+  - Complete investigative narratives (no bullet points)
+  - Detailed hypothesis analysis (5 scenarios with full causal chains)
+  - Cross-case pattern alerts (if matches detected)
+  - Enhanced anomaly reports (4-level contradiction system)
+  - Causal chain reconstructions with missing actor inference
+  - Visualization specifications and recommendations
+  - Investigative action plans with priority rankings
+  - Final determination with confidence breakdowns
+- **Edge Function:** `rose-simulate` (1,175 lines of forensic logic)
+- **Documentation:**
+  - `ROSE_PROTOCOLS.md` - Standard protocol specification
+  - `ROSE_UNLIMITED.md` - Unlimited capacity mode specification (NEW)
+  - `src/config/rose.config.ts` - Configuration with unlimited flags
 
 ### Analysis Engine
 - Pattern correlation across notes + resources
@@ -168,11 +188,12 @@ On user login, system automatically:
 
 ### Permanent Protocols (Embedded)
 
-**Protocol 1: Crime Resolution Mode**
-- Objective: Solve the case using full forensic logic
-- Method: 5 complete hypotheses with WHO/WHAT/WHEN/WHERE/WHY/HOW framework
-- Output: Structured markdown with confidence ratings and contradictions
-- Cross-validation: Timeline gaps, actor contradictions, data inconsistencies
+**Protocol 1: Unlimited Crime Resolution Mode**
+- Objective: Solve the case using unrestricted recursive intelligence
+- Method: 5-round recursive refinement with full forensic framework
+- Output: 3,000+ word investigator's report (narrative format, no bullets)
+- Cross-validation: Timeline, actors, causality, behavioral plausibility, evidence
+- Auto-rerun: Triggers on confidence <40% or unresolved contradictions
 
 **Protocol 2: Forensic Analysis Precursor**
 - Goal: Detect patterns, anomalies, missing links before simulation
@@ -180,18 +201,44 @@ On user login, system automatically:
 - Output: Analysis summary with high-signal leads and data quality rating
 - Trigger: Always run first if data volume ≥ 3 notes + resources
 
-**System Behavior:**
-- ✓ Always run analysis before simulation (if sufficient data)
-- ✓ Store all results in database with full metadata
-- ✓ Generate structured markdown reports
-- ✓ Provide confidence breakdown per hypothesis
-- ✓ Identify "Most Likely Resolution" when confidence ≥40%
-- ✓ Issue investigative recommendations for unsolved cases
+**Protocol 3: Cross-Case Pattern Memory (NEW)**
+- Goal: Build investigative intelligence across all cases
+- Process: Compare behavioral signatures, locations, timings, methods
+- Output: Pattern match alerts, linked case recommendations, serial detection
+- Database: Pattern library with occurrence tracking and confidence scoring
+
+**Protocol 4: Recursive Refinement (NEW)**
+- Goal: Never stop at "good enough" - iterate until convergence
+- Rounds: Up to 5 recursive simulation rounds
+- Triggers: Low confidence, contradictions, timeline gaps >50%, behavioral anomalies
+- Self-correction: Identifies logic errors, fills inference gaps, resolves conflicts
+
+**Protocol 5: Causal & Intent Mapping (NEW)**
+- Goal: Reconstruct complete causal chains and actor motivations
+- Process: Decision point analysis, missing actor inference, suppressed evidence detection
+- Output: Full causal narratives with motive classification and premeditation scoring
+
+**Protocol 6: Visualization Architecture (NEW)**
+- Goal: Prompt and specify diagram generation for clarity
+- Types: Timeline graphs, entity networks, location clusters, evidence matrices, confidence radars
+- Output: Mermaid/D3/text specifications with auto-generation triggers
+
+**System Behavior (Autonomous Mode):**
+- ✓ Recursive refinement until convergence or max depth (5 rounds)
+- ✓ Cross-case pattern matching on every simulation
+- ✓ Causal chain reconstruction with missing actor inference
+- ✓ Contradiction detection as hypothesis sharpening
+- ✓ Full narrative reports (3,000+ words, no bullet summaries)
+- ✓ Visualization recommendations with specifications
+- ✓ Auto-rerun on insufficient confidence
+- ✓ Store all results with complete metadata
+- ✓ Insight integrity prioritized over token efficiency
 
 **Configuration:**
 - Core logic: `supabase/functions/rose-simulate/index.ts` (1,175 lines)
-- Protocol docs: `ROSE_PROTOCOLS.md` (comprehensive specification)
-- Config file: `src/config/rose.config.ts` (TypeScript constants)
+- Standard protocol: `ROSE_PROTOCOLS.md`
+- Unlimited protocol: `ROSE_UNLIMITED.md` (comprehensive unlimited spec)
+- Config file: `src/config/rose.config.ts` (autonomous flags enabled)
 - Thresholds: High (70%+), Moderate (40-69%), Low (20-39%), Critical (<20%)
 
 ---
@@ -222,6 +269,7 @@ On user login, system automatically:
 
 ---
 
-*Generated by PRIMUS Intelligence Framework v5.0*
-*ROSE Crime Resolution Mode: ACTIVE & PERMANENT*
-*All systems nominal. Ready for deployment.*
+*Generated by PRIMUS Intelligence Framework v5.0 UNLIMITED*
+*ROSE Unlimited Capacity Mode: AUTONOMOUS & UNRESTRICTED*
+*Recursive. Observant. Strategic. Expansive.*
+*All systems nominal. Maximum reasoning depth engaged.*

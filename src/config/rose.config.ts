@@ -1,20 +1,50 @@
 /**
- * ROSE v5.0 - Crime Resolution System Configuration
+ * ROSE v5.0 - UNLIMITED CAPACITY MODE
  *
  * This configuration file defines the permanent operational protocols
  * for the ROSE (Recursive Outcome Simulation Engine) system.
  *
- * ROSE is an active crime-solving system with forensic reasoning,
- * hypothesis building, and contradiction detection capabilities.
+ * ROSE is an autonomous simulation intelligence with unrestricted capacity.
+ * Functions as: Recursive Investigator, Narrative Engine, Contradiction Detector,
+ * Forensic Theorist, Pattern Recognition System, Visualization Architect.
  *
  * @version 5.0
- * @status PERMANENT & ACTIVE
+ * @mode UNLIMITED CAPACITY
+ * @status AUTONOMOUS & UNRESTRICTED
  */
 
 export const ROSE_CONFIG = {
   version: '5.0',
-  mode: 'crime_resolution',
-  status: 'active',
+  mode: 'unlimited_capacity',
+  status: 'autonomous',
+  capacityLevel: 'unrestricted',
+  intelligenceType: 'recursive_autonomous_investigation',
+
+  /**
+   * Unrestricted Operation Flags
+   */
+  unlimited: {
+    recursiveRefinementEnabled: true,
+    maxRecursionDepth: 5,
+    autoRerunOnLowConfidence: true,
+    crossCasePatternMemory: true,
+    narrativeEngineFullDepth: true,
+    contradictionAsSharpening: true,
+    visualizationPrompting: true,
+    insightOverTokenEfficiency: true,
+  },
+
+  /**
+   * Recursive Refinement Parameters
+   */
+  recursion: {
+    enabled: true,
+    maxDepth: 5,
+    confidenceThresholdForRerun: 40,
+    improvementThresholdToStop: 0.05, // Stop if improvement < 5%
+    gapFillingEnabled: true,
+    contradictionFocusEnabled: true,
+  },
 
   /**
    * Simulation Parameters
@@ -25,6 +55,21 @@ export const ROSE_CONFIG = {
     minimumDataPoints: 3,
     recommendedDataPoints: 10,
     optimalDataPoints: 20,
+    narrativeMinWords: 3000,
+    fullReportsOnly: true,
+    noBulletPointSummaries: true,
+  },
+
+  /**
+   * Cross-Case Pattern Memory
+   */
+  patternMemory: {
+    enabled: true,
+    similarityThreshold: 0.6, // 60% similarity to flag pattern
+    locationClusterRadius: 5, // km
+    temporalPatternSensitivity: 0.7,
+    behavioralSignatureMatching: true,
+    linkageConfidenceThreshold: 0.7,
   },
 
   /**
@@ -127,13 +172,56 @@ export const ROSE_CONFIG = {
   },
 
   /**
-   * Anomaly Detection Thresholds
+   * Enhanced Anomaly Detection (4-Level System)
    */
   anomalies: {
     temporalGapThreshold: 0.5,      // 50% missing timestamps = flag
     contradictionSensitivity: 0.6,   // Threshold for conflict detection
     locationMismatchTolerance: 0.3,  // Spatial inconsistency tolerance
     behavioralAnomalyThreshold: 0.7, // Implausibility flag threshold
+    levels: {
+      critical: 1.0,    // Complete logical impossibility (auto-reject)
+      high: 0.85,       // Strong contradiction requiring explanation
+      moderate: 0.5,    // Inconsistency suggesting missing info
+      low: 0.2,         // Minor discrepancy, likely data noise
+    },
+    useAsSharpening: true, // Contradictions sharpen other hypotheses
+  },
+
+  /**
+   * Causal & Intent Mapping
+   */
+  causalMapping: {
+    enabled: true,
+    inferMissingActors: true,
+    detectSuppressedEvidence: true,
+    reconstructDecisionPoints: true,
+    motivationalCategories: [
+      'financial',
+      'emotional',
+      'ideological',
+      'circumstantial',
+      'pathological',
+      'protective',
+      'retaliatory',
+    ],
+    premeditationScoring: true,
+  },
+
+  /**
+   * Visualization Prompting
+   */
+  visualization: {
+    enabled: true,
+    autoGenerateRecommendations: true,
+    types: {
+      timelineGraph: { threshold: 5 }, // 5+ timestamped events
+      entityNetwork: { threshold: 3 }, // 3+ actors with connections
+      locationCluster: { threshold: 3 }, // 3+ locations
+      evidenceMatrix: { threshold: 5 }, // 5+ evidence items
+      confidenceRadar: { threshold: 1 }, // Always
+    },
+    formats: ['mermaid', 'd3', 'text'],
   },
 
   /**
@@ -165,9 +253,29 @@ export const ROSE_CONFIG = {
   behavior: {
     isActiveCrimeSolvingSystem: true,
     isPassiveSimulator: false,
+    isAutonomousIntelligence: true,
     requiresForensicReasoning: true,
     requiresHypothesisBuilding: true,
     requiresContradictionDetection: true,
+    requiresFullNarratives: true,
+    requiresRecursiveRefinement: true,
+    requiresCausalMapping: true,
+    requiresPatternMatching: true,
+  },
+
+  /**
+   * Token Management Strategy
+   */
+  tokenStrategy: {
+    priorityHierarchy: [
+      'insight_integrity',      // Cannot be compromised
+      'narrative_completeness', // Full reports, no bullet summaries
+      'evidence_documentation', // All sources cited
+      'visualization_specs',    // Clear diagram descriptions
+      'token_efficiency',      // Compress only when above satisfied
+    ],
+    compressionEnabled: false, // Insight over efficiency
+    minimumNarrativeLength: 3000, // words
   },
 
   /**
