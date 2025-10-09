@@ -44,7 +44,7 @@ Deno.serve(async (req: Request) => {
       throw new Error('Unauthorized');
     }
 
-    trace(`[ROSE] Fetching case ${case_id} with all notes + resources...`);
+    trace(`[ROSE] Fetching case ${case_id} with all data...`);
     const { data: caseData, error: caseError } = await supabaseAdmin
       .from('cases')
       .select('*, notes(*), resources(*)')
@@ -55,22 +55,48 @@ Deno.serve(async (req: Request) => {
       throw new Error(`Case not found: ${case_id}`);
     }
 
+    const { data: entities } = await supabaseAdmin
+      .from('entities')
+      .select('*')
+      .eq('case_id', case_id);
+
+    const { data: locations } = await supabaseAdmin
+      .from('locations')
+      .select('*')
+      .eq('case_id', case_id);
+
+    const { data: timelineEvents } = await supabaseAdmin
+      .from('timeline_events')
+      .select('*, locations(*)')
+      .eq('case_id', case_id)
+      .order('event_date', { ascending: true });
+
+    const { data: relationships } = await supabaseAdmin
+      .from('relationships')
+      .select('*, entity_a:entities!relationships_entity_a_id_fkey(name), entity_b:entities!relationships_entity_b_id_fkey(name)')
+      .eq('case_id', case_id);
+
     const noteCount = caseData.notes?.length || 0;
     const resourceCount = caseData.resources?.length || 0;
+    const entityCount = entities?.length || 0;
+    const locationCount = locations?.length || 0;
+    const eventCount = timelineEvents?.length || 0;
+    const relationshipCount = relationships?.length || 0;
 
     trace(`[ROSE] Case: ${caseData.title}`);
     trace(`[ROSE] Notes: ${noteCount}, Resources: ${resourceCount}`);
+    trace(`[ROSE] Entities: ${entityCount}, Locations: ${locationCount}, Events: ${eventCount}, Relationships: ${relationshipCount}`);
 
     const allText = extractAllContent(caseData.notes || [], caseData.resources || []);
     trace(`[ROSE] Extracted ${allText.length} characters for analysis`);
 
     const names = extractNames(allText);
-    const locations = extractLocations(allText);
+    const extractedLocations = extractLocations(allText);
     const dates = extractDates(allText);
     const incidents = extractIncidents(allText);
     const keywords = extractKeywords(allText);
 
-    trace(`[ROSE] Entities: ${names.length} names, ${locations.length} locations, ${dates.length} dates`);
+    trace(`[ROSE] Extracted: ${names.length} names, ${extractedLocations.length} location refs, ${dates.length} dates`);
 
     const contradictions = findContradictions(caseData.notes || [], caseData.resources || []);
     const anomalies = detectAnomalies(caseData.notes || [], caseData.resources || []);
@@ -80,8 +106,12 @@ Deno.serve(async (req: Request) => {
     const scenarios = buildScenarios(
       allText,
       caseData,
+      entities || [],
+      locations || [],
+      timelineEvents || [],
+      relationships || [],
       names,
-      locations,
+      extractedLocations,
       dates,
       incidents,
       keywords,
@@ -316,8 +346,12 @@ function detectAnomalies(notes: any[], resources: any[]): string[] {
 function buildScenarios(
   allText: string,
   caseData: any,
-  names: string[],
-  locations: string[],
+  entities: any[],
+  locations: any[],
+  timelineEvents: any[],
+  relationships: any[],
+  extractedNames: string[],
+  extractedLocations: string[],
   dates: string[],
   incidents: string[],
   keywords: string[],
@@ -328,9 +362,14 @@ function buildScenarios(
 ): any[] {
   const scenarios = [];
 
-  const baseConfidence = Math.min(50 + (noteCount * 5) + (resourceCount * 3), 95);
+  const structuredData = entities.length > 0 || locations.length > 0 || timelineEvents.length > 0;
+  const baseConfidence = structuredData
+    ? Math.min(60 + (entities.length * 8) + (locations.length * 5) + (timelineEvents.length * 7) + (relationships.length * 6), 98)
+    : Math.min(50 + (noteCount * 5) + (resourceCount * 3), 95);
 
-  const timeline = buildTimeline(caseData.notes || []);
+  const timeline = buildStructuredTimeline(timelineEvents, caseData.notes || []);
+  const entitySummary = buildEntitySummary(entities, relationships);
+  const locationSummary = buildLocationSummary(locations);
   const resourceList = buildResourceList(caseData.resources || []);
 
   const primaryOutcome = determineProbableOutcome(allText, incidents, noteCount, resourceCount, baseConfidence);
@@ -339,13 +378,29 @@ function buildScenarios(
     rank: 1,
     scenario: primaryOutcome,
     confidence: baseConfidence,
-    reasoning: buildDetailedReasoning(timeline, names, locations, dates, incidents, noteCount, resourceCount),
+    reasoning: buildDetailedReasoning(
+      timeline,
+      entities,
+      locations,
+      timelineEvents,
+      relationships,
+      extractedNames,
+      extractedLocations,
+      dates,
+      incidents,
+      noteCount,
+      resourceCount
+    ),
     anomalies_resolved: contradictions.length > 0 ? contradictions.join('; ') : 'No significant contradictions detected',
-    names_roles: names.length > 0 ? names.slice(0, 5).map((n, i) => `${n} (${i === 0 ? 'Primary subject' : 'Related entity'})`).join('; ') : 'Subjects not identified',
-    locations: locations.length > 0 ? locations.slice(0, 3).join('; ') : 'Locations not specified',
+    entities: entitySummary,
+    locations: locationSummary,
+    timeline: timeline,
+    relationships: relationships.length > 0
+      ? relationships.map(r => `${r.entity_a?.name} → ${r.relationship_type} → ${r.entity_b?.name} (${r.confidence}% confidence)`).join('\n')
+      : 'No relationships mapped',
     resource_correlation: resourceList,
     case_summary: `${caseData.title}: ${caseData.description || 'Investigation in progress'}`,
-    timeline_summary: timeline,
+    data_quality: structuredData ? 'High (structured entities)' : 'Medium (unstructured notes only)',
   });
 
   for (let i = 1; i < 3; i++) {
@@ -403,13 +458,52 @@ function determineProbableOutcome(
   return `Low-probability scenario: ${incidents[0] || 'Outcome uncertain'} - Limited data available`;
 }
 
-function buildTimeline(notes: any[]): string {
-  if (notes.length === 0) return 'No timeline entries';
-  const sorted = notes.sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
-  return sorted.slice(0, 5).map(n => {
-    const date = new Date(n.created_at).toLocaleDateString();
-    const preview = n.content.substring(0, 80).replace(/\n/g, ' ');
-    return `${date} - ${preview}${n.content.length > 80 ? '...' : ''}`;
+function buildStructuredTimeline(events: any[], notes: any[]): string {
+  const lines: string[] = [];
+
+  if (events.length > 0) {
+    events.forEach(e => {
+      const date = e.event_date ? new Date(e.event_date).toLocaleDateString() : 'Unknown date';
+      const time = e.event_time ? ` ${e.event_time}` : '';
+      const location = e.locations?.name ? ` at ${e.locations.name}` : '';
+      lines.push(`[${e.event_type.toUpperCase()}] ${date}${time}${location}: ${e.title}`);
+    });
+  }
+
+  if (lines.length === 0 && notes.length > 0) {
+    const sorted = notes.sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
+    sorted.slice(0, 5).forEach(n => {
+      const date = new Date(n.created_at).toLocaleDateString();
+      const preview = n.content.substring(0, 60).replace(/\n/g, ' ');
+      lines.push(`${date} - ${preview}...`);
+    });
+  }
+
+  return lines.length > 0 ? lines.join('\n') : 'No timeline data';
+}
+
+function buildEntitySummary(entities: any[], relationships: any[]): string {
+  if (entities.length === 0) return 'No entities defined';
+
+  return entities.map(e => {
+    const relCount = relationships.filter(r =>
+      r.entity_a_id === e.id || r.entity_b_id === e.id
+    ).length;
+    const aliases = e.aliases?.length > 0 ? ` (aka: ${e.aliases.join(', ')})` : '';
+    const connections = relCount > 0 ? ` [${relCount} connections]` : '';
+    return `[${e.entity_type.toUpperCase()}] ${e.name}${aliases}${connections}`;
+  }).join('\n');
+}
+
+function buildLocationSummary(locations: any[]): string {
+  if (locations.length === 0) return 'No locations defined';
+
+  return locations.map(l => {
+    const parts = [l.name];
+    if (l.city && l.state) parts.push(`${l.city}, ${l.state}`);
+    else if (l.city) parts.push(l.city);
+    else if (l.address) parts.push(l.address);
+    return `[${l.location_type.toUpperCase()}] ${parts.join(' - ')}`;
   }).join('\n');
 }
 
@@ -422,13 +516,48 @@ function buildResourceList(resources: any[]): string {
   }).join('\n');
 }
 
-function buildDetailedReasoning(timeline: string, names: string[], locations: string[], dates: string[], incidents: string[], noteCount: number, resourceCount: number): string {
+function buildDetailedReasoning(
+  timeline: string,
+  entities: any[],
+  locations: any[],
+  timelineEvents: any[],
+  relationships: any[],
+  extractedNames: string[],
+  extractedLocations: string[],
+  dates: string[],
+  incidents: string[],
+  noteCount: number,
+  resourceCount: number
+): string {
   const parts = [];
-  parts.push(`Timeline analysis across ${noteCount} investigative entries converges on incident pattern`);
-  if (locations.length > 0) parts.push(`Geographic clustering reveals ${locations.length} key location(s): ${locations.slice(0, 2).join(', ')}`);
-  if (dates.length > 0) parts.push(`Temporal correlation identifies ${dates.length} critical date(s) in case timeline`);
-  if (resourceCount > 0) parts.push(`Cross-referenced with ${resourceCount} external data source(s) for validation`);
-  if (names.length > 0) parts.push(`${names.length} key entities identified and tracked through case data`);
+
+  if (timelineEvents.length > 0) {
+    parts.push(`${timelineEvents.length} structured timeline event(s) provide chronological framework`);
+  } else {
+    parts.push(`Timeline analysis across ${noteCount} investigative entries converges on incident pattern`);
+  }
+
+  if (entities.length > 0) {
+    parts.push(`${entities.length} identified entities with ${relationships.length} mapped relationship(s)`);
+  } else if (extractedNames.length > 0) {
+    parts.push(`${extractedNames.length} potential entities extracted from unstructured data`);
+  }
+
+  if (locations.length > 0) {
+    parts.push(`Geographic analysis of ${locations.length} structured location(s)`);
+  } else if (extractedLocations.length > 0) {
+    parts.push(`Geographic clustering reveals ${extractedLocations.length} location reference(s)`);
+  }
+
+  if (dates.length > 0) {
+    parts.push(`Temporal correlation identifies ${dates.length} critical date(s)`);
+  }
+
+  if (resourceCount > 0) {
+    parts.push(`Cross-referenced with ${resourceCount} external data source(s)`);
+  }
+
   parts.push(`10,000-cycle ROSE simulation analyzed all data points for pattern convergence`);
+
   return parts.join('. ') + '.';
 }
