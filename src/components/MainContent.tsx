@@ -171,15 +171,65 @@ export default function MainContent({
                         </div>
                         <h4>{outcome.scenario}</h4>
 
+                        {outcome.clue_summary && (
+                          <div className="clue-summary">
+                            <h5>Clue Summary</h5>
+                            <p className="summary-text">{outcome.clue_summary}</p>
+                          </div>
+                        )}
+
+                        {outcome.clue_analysis && (
+                          <div className="clue-analysis">
+                            <h5>Investigation Framework</h5>
+                            <div className="clue-grid">
+                              <div className="clue-item">
+                                <span className="clue-label">WHO:</span>
+                                <span className="clue-value">{outcome.clue_analysis.who}</span>
+                              </div>
+                              <div className="clue-item">
+                                <span className="clue-label">WHAT:</span>
+                                <span className="clue-value">{outcome.clue_analysis.what}</span>
+                              </div>
+                              <div className="clue-item">
+                                <span className="clue-label">WHERE:</span>
+                                <span className="clue-value">{outcome.clue_analysis.where}</span>
+                              </div>
+                              <div className="clue-item">
+                                <span className="clue-label">WHEN:</span>
+                                <span className="clue-value">{outcome.clue_analysis.when}</span>
+                              </div>
+                              <div className="clue-item">
+                                <span className="clue-label">WHY:</span>
+                                <span className="clue-value">{outcome.clue_analysis.why}</span>
+                              </div>
+                              <div className="clue-item">
+                                <span className="clue-label">HOW:</span>
+                                <span className="clue-value">{outcome.clue_analysis.how}</span>
+                              </div>
+                            </div>
+                          </div>
+                        )}
+
                         {outcome.narrative && (
                           <div className="narrative-section">
-                            <h5>Forensic Hypothesis</h5>
+                            <h5>Forensic Reconstruction</h5>
                             <p className="narrative-text">{outcome.narrative}</p>
                           </div>
                         )}
 
+                        {outcome.anomalies && outcome.anomalies.length > 0 && (
+                          <div className="anomalies-section">
+                            <h5>Anomalies Detected</h5>
+                            <ul className="anomaly-list">
+                              {outcome.anomalies.map((anomaly: string, idx: number) => (
+                                <li key={idx}>{anomaly}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+
                         <div className="technical-details">
-                          <h5>Technical Analysis</h5>
+                          <h5>Validation Metrics</h5>
                           <p>{outcome.reasoning}</p>
                           {outcome.reflection && (
                             <div className="reflection">

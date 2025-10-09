@@ -12,6 +12,15 @@ interface SimulationRequest {
   run_count?: number;
 }
 
+interface ClueAnalysis {
+  who: string;
+  what: string;
+  where: string;
+  when: string;
+  why: string;
+  how: string;
+}
+
 interface Outcome {
   rank: number;
   scenario: string;
@@ -19,6 +28,9 @@ interface Outcome {
   reasoning: string;
   reflection?: string;
   narrative?: string;
+  clue_summary?: string;
+  clue_analysis?: ClueAnalysis;
+  anomalies?: string[];
 }
 
 interface ReflectionResult {
@@ -27,6 +39,9 @@ interface ReflectionResult {
   anomalies: string[];
   adjusted_confidence: number;
   data_quality: number;
+  temporal_coherence: number;
+  evidence_match: number;
+  behavioral_plausibility: number;
 }
 
 Deno.serve(async (req: Request) => {
@@ -107,7 +122,8 @@ Deno.serve(async (req: Request) => {
     }
 
     trace(`[TRACE] Case found: ${caseData.title}, notes=${caseData.notes?.length || 0}, resources=${caseData.resources?.length || 0}`);
-    trace('[TRACE] Running ROSE simulation...');
+    trace(`[TRACE] Simulation focus: ${caseData.simulation_focus || 'None set'}`);
+    trace('[TRACE] Running ROSE simulation in Clue Mode...');
 
     const outcomes: Outcome[] = await runROSESimulation(caseData, run_count);
 
@@ -126,6 +142,8 @@ Deno.serve(async (req: Request) => {
           case_title: caseData.title,
           reflection_enabled: true,
           rose_version: '5.0',
+          mode: 'clue',
+          simulation_focus: caseData.simulation_focus,
           phase_1_complete: true,
           phase_2_complete: true
         },
@@ -216,13 +234,24 @@ async function runROSESimulation(
       index + 1
     );
 
+    const clueAnalysis = generateClueAnalysis(
+      item.scenario,
+      caseData,
+      reflection
+    );
+
+    const clueSummary = generateClueSummary(clueAnalysis, caseData);
+
     outcomes.push({
       rank: index + 1,
       scenario: item.scenario,
       confidence: reflection.adjusted_confidence,
       reasoning: baseReasoning + reflectionNote,
-      reflection: `Logical consistency: ${Math.round(reflection.logical_consistency * 100)}%, Plausibility: ${Math.round(reflection.plausibility_weight * 100)}%`,
+      reflection: `Logical: ${Math.round(reflection.logical_consistency * 100)}%, Plausibility: ${Math.round(reflection.plausibility_weight * 100)}%, Temporal: ${Math.round(reflection.temporal_coherence * 100)}%, Evidence: ${Math.round(reflection.evidence_match * 100)}%`,
       narrative,
+      clue_summary: clueSummary,
+      clue_analysis: clueAnalysis,
+      anomalies: reflection.anomalies,
     });
   }
 
@@ -264,8 +293,23 @@ async function sanityCheckScenario(
     anomalies.push(plausibilityCheck.reason);
   }
 
+  const temporalCoherence = assessTemporalCoherence(scenario, notes);
+  if (temporalCoherence < 0.7) {
+    anomalies.push('Timeline inconsistency detected');
+  }
+
+  const evidenceMatch = assessEvidenceMatch(scenario, notes, resources);
+  if (evidenceMatch < 0.6) {
+    anomalies.push('Weak evidence correlation');
+  }
+
+  const behavioralPlausibility = assessBehavioralPlausibility(scenario, caseData);
+  if (behavioralPlausibility < 0.7) {
+    anomalies.push('Behavioral pattern mismatch');
+  }
+
   const adjusted_confidence = Math.round(
-    originalConfidence * logical_consistency * plausibility_weight * 100
+    originalConfidence * logical_consistency * plausibility_weight * temporalCoherence * evidenceMatch * behavioralPlausibility * 100
   ) / 100;
 
   return {
@@ -274,6 +318,9 @@ async function sanityCheckScenario(
     anomalies,
     adjusted_confidence: Math.max(adjusted_confidence, 0.01),
     data_quality: dataQuality,
+    temporal_coherence: temporalCoherence,
+    evidence_match: evidenceMatch,
+    behavioral_plausibility: behavioralPlausibility,
   };
 }
 
@@ -530,9 +577,267 @@ function buildForensicNarrative(
   return narrative;
 }
 
+function assessTemporalCoherence(scenario: string, notes: any[]): number {
+  const lowercaseScenario = scenario.toLowerCase();
+
+  if (notes.length === 0) return 0.5;
+
+  const hasTimeReferences = notes.some((n: any) =>
+    n.content?.toLowerCase().includes('time') ||
+    n.content?.toLowerCase().includes('date') ||
+    n.content?.toLowerCase().includes('when')
+  );
+
+  if (!hasTimeReferences && (lowercaseScenario.includes('timeline') || lowercaseScenario.includes('temporal'))) {
+    return 0.6;
+  }
+
+  if (lowercaseScenario.includes('clustering') || lowercaseScenario.includes('convergent')) {
+    return hasTimeReferences ? 0.95 : 0.75;
+  }
+
+  return 0.85;
+}
+
+function assessEvidenceMatch(scenario: string, notes: any[], resources: any[]): number {
+  const totalEvidence = notes.length + resources.length;
+
+  if (totalEvidence === 0) return 0.3;
+  if (totalEvidence < 3) return 0.5;
+
+  const lowercaseScenario = scenario.toLowerCase();
+
+  const hasRelevantNotes = notes.some((n: any) => {
+    const content = n.content?.toLowerCase() || '';
+    return lowercaseScenario.split(' ').some((word: string) =>
+      word.length > 4 && content.includes(word)
+    );
+  });
+
+  if (hasRelevantNotes) return 0.9;
+
+  if (totalEvidence >= 5) return 0.75;
+
+  return 0.6;
+}
+
+function assessBehavioralPlausibility(scenario: string, caseData: any): number {
+  const notes = caseData.notes || [];
+  const lowercaseScenario = scenario.toLowerCase();
+
+  if (lowercaseScenario.includes('data gaps') || lowercaseScenario.includes('insufficient')) {
+    return 0.95;
+  }
+
+  if (lowercaseScenario.includes('alternative') || lowercaseScenario.includes('investigation')) {
+    return 0.9;
+  }
+
+  const hasBehavioralData = notes.some((n: any) =>
+    n.type === 'observation' || n.type === 'insight'
+  );
+
+  if (lowercaseScenario.includes('pattern') || lowercaseScenario.includes('behavior')) {
+    return hasBehavioralData ? 0.9 : 0.65;
+  }
+
+  return 0.8;
+}
+
+function generateClueAnalysis(
+  scenario: string,
+  caseData: any,
+  reflection: ReflectionResult
+): ClueAnalysis {
+  const notes = caseData.notes || [];
+  const resources = caseData.resources || [];
+  const lowercaseScenario = scenario.toLowerCase();
+
+  const who = extractWho(scenario, notes, resources);
+  const what = extractWhat(scenario, notes);
+  const where = extractWhere(scenario, notes, resources);
+  const when = extractWhen(scenario, notes);
+  const why = extractWhy(scenario, notes, reflection);
+  const how = extractHow(scenario, notes, resources);
+
+  return { who, what, where, when, why, how };
+}
+
+function extractWho(scenario: string, notes: any[], resources: any[]): string {
+  const hasMultipleSources = resources.length >= 2;
+  const hasObservations = notes.some((n: any) => n.type === 'observation');
+
+  if (hasMultipleSources && hasObservations) {
+    return 'Multiple parties identified through cross-referenced evidence and observational data';
+  }
+
+  if (notes.length >= 3) {
+    return 'Subject(s) identified through evidence patterns in available notes';
+  }
+
+  if (notes.length > 0) {
+    return 'Individual or entity suggested by preliminary data';
+  }
+
+  return 'Unknown - insufficient identification data';
+}
+
+function extractWhat(scenario: string, notes: any[]): string {
+  const lowercaseScenario = scenario.toLowerCase();
+
+  if (lowercaseScenario.includes('convergent') || lowercaseScenario.includes('clustering')) {
+    return 'Pattern convergence event or coordinated activity sequence';
+  }
+
+  if (lowercaseScenario.includes('multi-source') || lowercaseScenario.includes('cross-reference')) {
+    return 'Multi-faceted incident validated across independent sources';
+  }
+
+  if (lowercaseScenario.includes('alternative explanation')) {
+    return 'Ambiguous event with multiple plausible interpretations';
+  }
+
+  if (lowercaseScenario.includes('data gaps')) {
+    return 'Partially documented incident requiring further investigation';
+  }
+
+  return 'Event or activity indicated by available evidence';
+}
+
+function extractWhere(scenario: string, notes: any[], resources: any[]): string {
+  const hasLocationData = notes.some((n: any) =>
+    n.content?.toLowerCase().includes('location') ||
+    n.content?.toLowerCase().includes('place') ||
+    n.content?.toLowerCase().includes('where')
+  );
+
+  const hasResourceLocations = resources.some((r: any) =>
+    r.source?.toLowerCase().includes('http') ||
+    r.metadata?.location
+  );
+
+  if (hasLocationData) {
+    return 'Location referenced in case notes';
+  }
+
+  if (hasResourceLocations) {
+    return 'Geographic context inferred from resource metadata';
+  }
+
+  if (resources.length > 0) {
+    return 'Context suggested by resource origins';
+  }
+
+  return 'Location unknown - no spatial references in data';
+}
+
+function extractWhen(scenario: string, notes: any[]): string {
+  const lowercaseScenario = scenario.toLowerCase();
+
+  const hasTimeData = notes.some((n: any) =>
+    n.content?.toLowerCase().includes('time') ||
+    n.content?.toLowerCase().includes('date') ||
+    n.created_at
+  );
+
+  if (hasTimeData && (lowercaseScenario.includes('clustering') || lowercaseScenario.includes('temporal'))) {
+    return 'Temporal clustering identified in data timestamps';
+  }
+
+  if (hasTimeData) {
+    return 'Timeframe indicated by note metadata and content references';
+  }
+
+  if (notes.length > 0) {
+    return 'Timeline approximated from data collection sequence';
+  }
+
+  return 'Timing undetermined - no temporal markers available';
+}
+
+function extractWhy(scenario: string, notes: any[], reflection: ReflectionResult): string {
+  const lowercaseScenario = scenario.toLowerCase();
+
+  if (reflection.data_quality < 0.3) {
+    return 'Motive unclear due to insufficient evidence';
+  }
+
+  if (lowercaseScenario.includes('data gaps') || lowercaseScenario.includes('investigation')) {
+    return 'Causal factors require additional investigation';
+  }
+
+  if (lowercaseScenario.includes('alternative explanation')) {
+    return 'Multiple potential motives exist; disambiguation needed';
+  }
+
+  const hasInsights = notes.some((n: any) => n.type === 'insight' || n.type === 'hypothesis');
+
+  if (hasInsights) {
+    return 'Motivation inferred from analytical insights and hypothesis notes';
+  }
+
+  if (notes.length >= 5) {
+    return 'Causal reasoning derived from evidence synthesis';
+  }
+
+  return 'Underlying cause suggested by available patterns';
+}
+
+function extractHow(scenario: string, notes: any[], resources: any[]): string {
+  const lowercaseScenario = scenario.toLowerCase();
+
+  if (lowercaseScenario.includes('multi-source') || lowercaseScenario.includes('cross-reference')) {
+    return 'Method reconstructed through cross-source analysis';
+  }
+
+  if (lowercaseScenario.includes('convergent') || lowercaseScenario.includes('clustering')) {
+    return 'Process indicated by pattern convergence in data';
+  }
+
+  if (resources.length >= 2 && notes.length >= 3) {
+    return 'Methodology evident from combined note and resource analysis';
+  }
+
+  if (notes.length >= 3) {
+    return 'Mechanism suggested by note content patterns';
+  }
+
+  if (lowercaseScenario.includes('insufficient') || lowercaseScenario.includes('preliminary')) {
+    return 'Procedural details incomplete - requires additional data';
+  }
+
+  return 'Method inferred from available evidence fragments';
+}
+
+function generateClueSummary(clue: ClueAnalysis, caseData: any): string {
+  const parts: string[] = [];
+
+  if (clue.who && !clue.who.includes('Unknown')) {
+    parts.push(clue.who);
+  }
+
+  if (clue.what) {
+    parts.push(clue.what.split('.')[0]);
+  }
+
+  if (clue.where && !clue.where.includes('unknown')) {
+    parts.push(`at ${clue.where.split('.')[0].toLowerCase()}`);
+  }
+
+  if (clue.when && !clue.when.includes('undetermined')) {
+    parts.push(`during ${clue.when.split('.')[0].toLowerCase()}`);
+  }
+
+  if (parts.length === 0) {
+    return `Insufficient data for conclusive determination - ${caseData.simulation_focus || 'investigation ongoing'}`;
+  }
+
+  return parts.join(', ') + '.';
+}
+
 if (import.meta.main) {
   console.log('Running test for ROSE simulation...');
-  runROSESimulation({ notes: [], resources: [] }, 1000)
+  runROSESimulation({ notes: [], resources: [], simulation_focus: 'Test focus' }, 1000)
     .then(r => console.log('Test complete, outcomes:', r.length))
     .catch(e => console.error('Test error:', e));
 }
