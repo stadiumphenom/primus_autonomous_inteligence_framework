@@ -57,12 +57,10 @@ Deno.serve(async (req: Request) => {
 
     trace(`[ROSE] Found: ${caseData.title}, notes=${caseData.notes?.length || 0}, resources=${caseData.resources?.length || 0}`);
 
-    // Extract all text from notes and resources
     const allText = extractAllContent(caseData.notes || [], caseData.resources || []);
 
     trace(`[ROSE] Extracted ${allText.length} characters of content`);
 
-    // Extract real entities
     const names = extractNames(allText);
     const locations = extractLocations(allText);
     const dates = extractDates(allText);
@@ -70,7 +68,6 @@ Deno.serve(async (req: Request) => {
 
     trace(`[ROSE] Entities: ${names.length} names, ${locations.length} locations, ${dates.length} dates`);
 
-    // Build outcomes
     const outcomes = [];
     for (let i = 0; i < 5; i++) {
       outcomes.push({
@@ -90,7 +87,6 @@ Deno.serve(async (req: Request) => {
       });
     }
 
-    // Save simulation
     const { data: simulation, error: insertError } = await supabaseAdmin
       .from('simulations')
       .insert({
@@ -99,7 +95,7 @@ Deno.serve(async (req: Request) => {
         outcomes,
         parameters: {
           case_title: caseData.title,
-          rose_version: '5.1-simplified',
+          rose_version: '5.2-fixed-names',
           mode: 'content_extraction'
         },
         duration_ms: 100,
@@ -154,7 +150,17 @@ function extractAllContent(notes: any[], resources: any[]): string {
 function extractNames(text: string): string[] {
   const pattern = /\b([A-Z][a-z]+ (?:[A-Z][a-z]+ )?[A-Z][a-z]+)\b/g;
   const matches = text.match(pattern);
-  return matches ? [...new Set(matches)].slice(0, 5) : [];
+
+  if (!matches) return [];
+
+  // Filter out common false positives
+  const blacklist = ['Analysis Complete', 'Total Data', 'Data Quality', 'Data Points', 'Missing From', 'Missing Date', 'Coos County', 'Have you'];
+
+  const filtered = matches.filter(name => {
+    return !blacklist.some(bad => name.includes(bad));
+  });
+
+  return [...new Set(filtered)].slice(0, 5);
 }
 
 function extractLocations(text: string): string[] {
