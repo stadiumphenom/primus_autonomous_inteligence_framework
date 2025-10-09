@@ -217,6 +217,54 @@ export default function MainContent({
                           </div>
                         )}
 
+                        {outcome.visual_logic_map && (
+                          <div className="visual-logic-map">
+                            <h5>Visual Logic Map</h5>
+                            <div className="logic-map-grid">
+                              <div className="logic-item">
+                                <span className="logic-label">Timeline:</span>
+                                <span className="logic-value">{outcome.visual_logic_map.timeline_summary}</span>
+                              </div>
+                              <div className="logic-item">
+                                <span className="logic-label">Location Cluster:</span>
+                                <span className="logic-value">{outcome.visual_logic_map.location_cluster}</span>
+                              </div>
+                              <div className="logic-item">
+                                <span className="logic-label">Entity Flow:</span>
+                                <span className="logic-value">{outcome.visual_logic_map.entity_flow}</span>
+                              </div>
+                              <div className="logic-item">
+                                <span className="logic-label">Anomaly:</span>
+                                <span className="logic-value">{outcome.visual_logic_map.anomaly_notes}</span>
+                              </div>
+                            </div>
+                          </div>
+                        )}
+
+                        {outcome.supporting_evidence && (outcome.supporting_evidence.note_refs.length > 0 || outcome.supporting_evidence.resource_refs.length > 0) && (
+                          <div className="supporting-evidence">
+                            <h5>Supporting Evidence</h5>
+                            {outcome.supporting_evidence.note_refs.length > 0 && (
+                              <div className="evidence-group">
+                                <ul className="evidence-list">
+                                  {outcome.supporting_evidence.note_refs.map((ref: string, idx: number) => (
+                                    <li key={idx}>{ref}</li>
+                                  ))}
+                                </ul>
+                              </div>
+                            )}
+                            {outcome.supporting_evidence.resource_refs.length > 0 && (
+                              <div className="evidence-group">
+                                <ul className="evidence-list">
+                                  {outcome.supporting_evidence.resource_refs.map((ref: string, idx: number) => (
+                                    <li key={idx}>{ref}</li>
+                                  ))}
+                                </ul>
+                              </div>
+                            )}
+                          </div>
+                        )}
+
                         {outcome.anomalies && outcome.anomalies.length > 0 && (
                           <div className="anomalies-section">
                             <h5>Anomalies Detected</h5>

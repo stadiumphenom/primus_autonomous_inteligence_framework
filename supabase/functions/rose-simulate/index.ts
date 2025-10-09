@@ -21,6 +21,44 @@ interface ClueAnalysis {
   how: string;
 }
 
+interface NamedEntity {
+  text: string;
+  type: 'person' | 'place' | 'time' | 'object';
+  source: string;
+  confidence: number;
+}
+
+interface TimelineEvent {
+  event: string;
+  timestamp?: string;
+  sequence: number;
+  confidence: number;
+}
+
+interface EntityEvent {
+  entity: string;
+  events: string[];
+  involvement_score: number;
+}
+
+interface SpatialEvent {
+  location: string;
+  events: string[];
+  cluster_size: number;
+}
+
+interface VisualLogicMap {
+  timeline_summary: string;
+  location_cluster: string;
+  entity_flow: string;
+  anomaly_notes: string;
+}
+
+interface SupportingEvidence {
+  note_refs: string[];
+  resource_refs: string[];
+}
+
 interface Outcome {
   rank: number;
   scenario: string;
@@ -31,6 +69,9 @@ interface Outcome {
   clue_summary?: string;
   clue_analysis?: ClueAnalysis;
   anomalies?: string[];
+  named_entities?: NamedEntity[];
+  visual_logic_map?: VisualLogicMap;
+  supporting_evidence?: SupportingEvidence;
 }
 
 interface ReflectionResult {
@@ -242,6 +283,10 @@ async function runROSESimulation(
 
     const clueSummary = generateClueSummary(clueAnalysis, caseData);
 
+    const namedEntities = extractNamedEntities(caseData);
+    const visualLogicMap = buildVisualLogicMap(caseData, clueAnalysis, reflection);
+    const supportingEvidence = extractSupportingEvidence(caseData, item.scenario);
+
     outcomes.push({
       rank: index + 1,
       scenario: item.scenario,
@@ -252,6 +297,9 @@ async function runROSESimulation(
       clue_summary: clueSummary,
       clue_analysis: clueAnalysis,
       anomalies: reflection.anomalies,
+      named_entities: namedEntities,
+      visual_logic_map: visualLogicMap,
+      supporting_evidence: supportingEvidence,
     });
   }
 
@@ -833,6 +881,291 @@ function generateClueSummary(clue: ClueAnalysis, caseData: any): string {
   }
 
   return parts.join(', ') + '.';
+}
+
+function extractNamedEntities(caseData: any): NamedEntity[] {
+  const entities: NamedEntity[] = [];
+  const notes = caseData.notes || [];
+  const resources = caseData.resources || [];
+
+  const personPatterns = /\b([A-Z][a-z]+ [A-Z][a-z]+|Mr\.|Ms\.|Dr\. [A-Z][a-z]+|suspect|victim|witness|subject)\b/g;
+  const placePatterns = /\b(at|in|near|from) ([A-Z][a-z]+(?: [A-Z][a-z]+)*|location|address|building|street|city)\b/gi;
+  const timePatterns = /\b(\d{1,2}:\d{2}\s*(?:AM|PM)?|\d{4}-\d{2}-\d{2}|yesterday|today|last\s+\w+|morning|evening|night|afternoon)\b/gi;
+  const objectPatterns = /\b(weapon|device|vehicle|phone|computer|document|evidence|item|tool)\b/gi;
+
+  notes.forEach((note: any) => {
+    const content = note.content || '';
+
+    const people = content.match(personPatterns);
+    if (people) {
+      people.forEach((person: string) => {
+        entities.push({
+          text: person.trim(),
+          type: 'person',
+          source: `Note: ${note.id?.substring(0, 8) || 'unknown'}`,
+          confidence: 0.7
+        });
+      });
+    }
+
+    const places = content.match(placePatterns);
+    if (places) {
+      places.forEach((place: string) => {
+        entities.push({
+          text: place.trim(),
+          type: 'place',
+          source: `Note: ${note.id?.substring(0, 8) || 'unknown'}`,
+          confidence: 0.65
+        });
+      });
+    }
+
+    const times = content.match(timePatterns);
+    if (times) {
+      times.forEach((time: string) => {
+        entities.push({
+          text: time.trim(),
+          type: 'time',
+          source: `Note: ${note.id?.substring(0, 8) || 'unknown'}`,
+          confidence: 0.75
+        });
+      });
+    }
+
+    const objects = content.match(objectPatterns);
+    if (objects) {
+      objects.forEach((obj: string) => {
+        entities.push({
+          text: obj.trim(),
+          type: 'object',
+          source: `Note: ${note.id?.substring(0, 8) || 'unknown'}`,
+          confidence: 0.6
+        });
+      });
+    }
+  });
+
+  resources.forEach((resource: any) => {
+    const url = resource.source || '';
+    if (url.includes('http')) {
+      try {
+        const urlObj = new URL(url);
+        entities.push({
+          text: urlObj.hostname,
+          type: 'place',
+          source: `Resource: ${resource.id?.substring(0, 8) || 'unknown'}`,
+          confidence: 0.5
+        });
+      } catch (e) {
+        // Invalid URL, skip
+      }
+    }
+  });
+
+  return entities.slice(0, 15);
+}
+
+function buildVisualLogicMap(
+  caseData: any,
+  clueAnalysis: ClueAnalysis,
+  reflection: ReflectionResult
+): VisualLogicMap {
+  const notes = caseData.notes || [];
+  const resources = caseData.resources || [];
+
+  const timelineEvents: TimelineEvent[] = buildTimelineGrid(notes);
+  const entityEvents: EntityEvent[] = buildEntityEventMatrix(notes, clueAnalysis);
+  const spatialEvents: SpatialEvent[] = buildSpatialEventLayout(notes, resources);
+
+  const timeline_summary = generateTimelineSummary(timelineEvents);
+  const location_cluster = generateLocationCluster(spatialEvents);
+  const entity_flow = generateEntityFlow(entityEvents);
+  const anomaly_notes = generateAnomalyNotes(timelineEvents, spatialEvents, reflection);
+
+  return {
+    timeline_summary,
+    location_cluster,
+    entity_flow,
+    anomaly_notes
+  };
+}
+
+function buildTimelineGrid(notes: any[]): TimelineEvent[] {
+  const events: TimelineEvent[] = [];
+
+  notes.forEach((note: any, index: number) => {
+    const content = note.content || '';
+    const timeMatch = content.match(/\b(\d{1,2}:\d{2}\s*(?:AM|PM)?|\d{4}-\d{2}-\d{2})/i);
+
+    events.push({
+      event: content.substring(0, 60),
+      timestamp: timeMatch ? timeMatch[0] : undefined,
+      sequence: index + 1,
+      confidence: timeMatch ? 0.8 : 0.5
+    });
+  });
+
+  return events;
+}
+
+function buildEntityEventMatrix(notes: any[], clueAnalysis: ClueAnalysis): EntityEvent[] {
+  const matrix: EntityEvent[] = [];
+
+  const entities = new Set<string>();
+  notes.forEach((note: any) => {
+    const content = note.content || '';
+    const personMatches = content.match(/\b([A-Z][a-z]+ [A-Z][a-z]+|suspect|victim|subject)\b/g);
+    if (personMatches) {
+      personMatches.forEach(p => entities.add(p));
+    }
+  });
+
+  if (clueAnalysis.who && !clueAnalysis.who.includes('Unknown')) {
+    entities.add(clueAnalysis.who.substring(0, 30));
+  }
+
+  entities.forEach(entity => {
+    const relatedEvents = notes
+      .filter((note: any) => note.content?.toLowerCase().includes(entity.toLowerCase()))
+      .map((note: any) => note.content?.substring(0, 40) || '');
+
+    matrix.push({
+      entity,
+      events: relatedEvents.slice(0, 3),
+      involvement_score: Math.min(relatedEvents.length / notes.length, 1.0)
+    });
+  });
+
+  return matrix.slice(0, 5);
+}
+
+function buildSpatialEventLayout(notes: any[], resources: any[]): SpatialEvent[] {
+  const spatial: SpatialEvent[] = [];
+  const locationMap = new Map<string, string[]>();
+
+  notes.forEach((note: any) => {
+    const content = note.content || '';
+    const locationMatch = content.match(/\b(?:at|in|near)\s+([A-Z][a-z]+(?:\s+[A-Z][a-z]+)*)\b/i);
+
+    if (locationMatch) {
+      const location = locationMatch[1];
+      if (!locationMap.has(location)) {
+        locationMap.set(location, []);
+      }
+      locationMap.get(location)!.push(content.substring(0, 40));
+    }
+  });
+
+  locationMap.forEach((events, location) => {
+    spatial.push({
+      location,
+      events: events.slice(0, 3),
+      cluster_size: events.length
+    });
+  });
+
+  return spatial.slice(0, 5);
+}
+
+function generateTimelineSummary(events: TimelineEvent[]): string {
+  if (events.length === 0) return 'No timeline data available';
+
+  const withTimestamps = events.filter(e => e.timestamp);
+  const gaps = events.length - withTimestamps.length;
+
+  if (withTimestamps.length >= 2) {
+    return `Timeline: ${withTimestamps.length} timestamped events, ${gaps} gaps detected`;
+  }
+
+  return `Timeline: ${events.length} sequential events, timestamps incomplete`;
+}
+
+function generateLocationCluster(spatial: SpatialEvent[]): string {
+  if (spatial.length === 0) return 'No location data extracted';
+
+  const primaryLocation = spatial.sort((a, b) => b.cluster_size - a.cluster_size)[0];
+
+  if (primaryLocation) {
+    return `Activity centers near ${primaryLocation.location} (${primaryLocation.cluster_size} events)`;
+  }
+
+  return 'Location data ambiguous';
+}
+
+function generateEntityFlow(entities: EntityEvent[]): string {
+  if (entities.length === 0) return 'No entity relationships detected';
+
+  const primary = entities.sort((a, b) => b.involvement_score - a.involvement_score)[0];
+
+  if (primary && primary.events.length > 0) {
+    return `${primary.entity} appears in ${Math.round(primary.involvement_score * 100)}% of events`;
+  }
+
+  return 'Entity flow requires additional data';
+}
+
+function generateAnomalyNotes(
+  timeline: TimelineEvent[],
+  spatial: SpatialEvent[],
+  reflection: ReflectionResult
+): string {
+  const anomalies: string[] = [];
+
+  if (timeline.filter(e => !e.timestamp).length > timeline.length * 0.5) {
+    anomalies.push('Temporal gaps exceed 50%');
+  }
+
+  if (spatial.length >= 2 && spatial[0].cluster_size < spatial[1].cluster_size * 0.5) {
+    anomalies.push('Spatial distribution inconsistent');
+  }
+
+  if (reflection.temporal_coherence < 0.7) {
+    anomalies.push('Timeline coherence below threshold');
+  }
+
+  if (anomalies.length === 0) {
+    return 'No spatial-temporal anomalies detected';
+  }
+
+  return anomalies.join('; ');
+}
+
+function extractSupportingEvidence(caseData: any, scenario: string): SupportingEvidence {
+  const notes = caseData.notes || [];
+  const resources = caseData.resources || [];
+
+  const note_refs: string[] = [];
+  const resource_refs: string[] = [];
+
+  const scenarioWords = scenario.toLowerCase().split(' ').filter(w => w.length > 4);
+
+  notes.forEach((note: any, index: number) => {
+    const content = note.content?.toLowerCase() || '';
+    const matches = scenarioWords.filter(word => content.includes(word));
+
+    if (matches.length >= 2) {
+      const preview = note.content?.substring(0, 60) || '';
+      note_refs.push(`Note #${index + 1}: "${preview}..."`);
+    }
+  });
+
+  resources.forEach((resource: any, index: number) => {
+    const source = resource.source?.toLowerCase() || '';
+    const metadata = JSON.stringify(resource.metadata || {}).toLowerCase();
+    const combined = source + ' ' + metadata;
+
+    const matches = scenarioWords.filter(word => combined.includes(word));
+
+    if (matches.length >= 1) {
+      const preview = resource.source?.substring(0, 50) || '';
+      resource_refs.push(`Resource #${index + 1}: "${preview}..."`);
+    }
+  });
+
+  return {
+    note_refs: note_refs.slice(0, 3),
+    resource_refs: resource_refs.slice(0, 2)
+  };
 }
 
 if (import.meta.main) {

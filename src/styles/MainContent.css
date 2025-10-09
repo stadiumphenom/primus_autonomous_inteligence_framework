@@ -548,6 +548,96 @@
   margin-bottom: 0;
 }
 
+.visual-logic-map {
+  margin: 1rem 0;
+  padding: 1rem;
+  background: rgba(168, 85, 247, 0.05);
+  border: 1px solid rgba(168, 85, 247, 0.2);
+  border-radius: 6px;
+}
+
+.visual-logic-map h5 {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #a855f7;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin: 0 0 1rem 0;
+}
+
+.logic-map-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.75rem;
+}
+
+.logic-item {
+  display: flex;
+  gap: 0.75rem;
+  padding: 0.5rem;
+  background: rgba(255, 255, 255, 0.02);
+  border-radius: 4px;
+}
+
+.logic-label {
+  font-weight: 700;
+  color: #a855f7;
+  min-width: 120px;
+  font-size: 0.85rem;
+}
+
+.logic-value {
+  color: #d1d5db;
+  line-height: 1.5;
+  font-size: 0.9rem;
+}
+
+.supporting-evidence {
+  margin: 1rem 0;
+  padding: 1rem;
+  background: rgba(249, 115, 22, 0.05);
+  border: 1px solid rgba(249, 115, 22, 0.2);
+  border-radius: 6px;
+}
+
+.supporting-evidence h5 {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #f97316;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin: 0 0 0.75rem 0;
+}
+
+.evidence-group {
+  margin-bottom: 0.5rem;
+}
+
+.evidence-group:last-child {
+  margin-bottom: 0;
+}
+
+.evidence-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.evidence-list li {
+  padding: 0.5rem 0.75rem;
+  margin-bottom: 0.5rem;
+  background: rgba(255, 255, 255, 0.02);
+  border-left: 3px solid #f97316;
+  border-radius: 4px;
+  color: #fed7aa;
+  font-size: 0.85rem;
+  font-family: monospace;
+}
+
+.evidence-list li:last-child {
+  margin-bottom: 0;
+}
+
 .sim-footer {
   margin-top: 1rem;
   padding-top: 1rem;
