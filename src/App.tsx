@@ -7,7 +7,7 @@ import CommandPalette from './components/CommandPalette'
 import ConfirmModal from './components/ConfirmModal'
 import Auth from './components/Auth'
 import { runSystemVerification, logVerificationResults } from './services/verifier'
-import { analyzeCase, generateReport, exportData } from './services/api'
+import { analyzeCase, generateReport } from './services/api'
 import { runSimulation } from './services/simulation'
 import './styles/App.css'
 
@@ -111,21 +111,6 @@ function App() {
     }
   }
 
-  const handleExport = async () => {
-    if (!selectedCase) return
-    try {
-      const response = await exportData(selectedCase.id, 'json', 'all')
-      const blob = await response.blob()
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = `case-${selectedCase.id}.json`
-      a.click()
-      showToast('Data exported successfully')
-    } catch (error: any) {
-      showToast(`Export failed: ${error.message}`, 'error')
-    }
-  }
 
   const handleClearCases = () => {
     setConfirmModal({
@@ -178,11 +163,6 @@ function App() {
           setStartWithNewCase(true)
           setShowCommandPalette(true)
         }}
-        onScanData={() => setShowCommandPalette(true)}
-        onFetchAPI={() => setShowCommandPalette(true)}
-        onImport={() => setShowCommandPalette(true)}
-        onExport={handleExport}
-        hasCaseSelected={!!selectedCase}
       />
 
       <main className="main">

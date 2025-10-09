@@ -5,24 +5,13 @@ import '../styles/TopNav.css'
 interface TopNavProps {
   user: any
   onNewCase: () => void
-  onScanData: () => void
-  onFetchAPI: () => void
-  onImport: () => void
-  onExport: () => void
-  hasCaseSelected: boolean
 }
 
 export default function TopNav({
   user,
   onNewCase,
-  onScanData,
-  onFetchAPI,
-  onImport,
-  onExport,
-  hasCaseSelected,
 }: TopNavProps) {
   const [connectionStatus, setConnectionStatus] = useState<'online' | 'checking' | 'offline'>('checking')
-  const [showExportMenu, setShowExportMenu] = useState(false)
 
   useEffect(() => {
     checkConnection()
@@ -71,53 +60,6 @@ export default function TopNav({
         <button className="toolbar-btn primary" onClick={onNewCase}>
           + New Case
         </button>
-        <button
-          className="toolbar-btn"
-          onClick={onScanData}
-          disabled={!hasCaseSelected}
-          title="Scan Data"
-        >
-          Scan Data
-        </button>
-        <button
-          className="toolbar-btn"
-          onClick={onFetchAPI}
-          disabled={!hasCaseSelected}
-          title="Fetch API"
-        >
-          Fetch API
-        </button>
-        <button
-          className="toolbar-btn"
-          onClick={onImport}
-          disabled={!hasCaseSelected}
-          title="Import File"
-        >
-          Import
-        </button>
-        <div className="export-wrapper">
-          <button
-            className="toolbar-btn"
-            onClick={() => setShowExportMenu(!showExportMenu)}
-            disabled={!hasCaseSelected}
-            title="Export Data"
-          >
-            Export ▾
-          </button>
-          {showExportMenu && hasCaseSelected && (
-            <div className="export-menu">
-              <button onClick={() => { onExport(); setShowExportMenu(false); }}>
-                Export JSON
-              </button>
-              <button onClick={() => { onExport(); setShowExportMenu(false); }}>
-                Export CSV
-              </button>
-              <button onClick={() => { onExport(); setShowExportMenu(false); }}>
-                Export Markdown
-              </button>
-            </div>
-          )}
-        </div>
       </div>
     </div>
   )

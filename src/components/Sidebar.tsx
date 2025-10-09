@@ -165,9 +165,6 @@ export default function Sidebar({
           </button>
           {expandedSections.tools && (
             <div className="section-content">
-              <button className="section-item" disabled={!selectedCaseId} onClick={onOpenCommandPalette}>
-                Scan Data
-              </button>
               <button className="section-item" disabled={!selectedCaseId} onClick={onAnalyze}>
                 Analyze
               </button>

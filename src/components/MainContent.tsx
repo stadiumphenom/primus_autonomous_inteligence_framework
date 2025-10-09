@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { supabase, Case, Note, Resource, Simulation } from '../supabase'
 import ResourcesTab from './ResourcesTab'
+import CommandBar from './CommandBar'
 import '../styles/MainContent.css'
 
 interface MainContentProps {
@@ -111,6 +112,15 @@ export default function MainContent({
           Simulations ({simulations.length})
         </button>
       </div>
+
+      <CommandBar
+        selectedCaseId={selectedCase.id}
+        onNewCase={() => {}}
+        onAnalyze={onAnalyze}
+        onSimulate={onRunSimulation}
+        onReport={onReport}
+        onExport={() => {}}
+      />
 
       <div className="content-body">
         {activeTab === 'overview' && (
