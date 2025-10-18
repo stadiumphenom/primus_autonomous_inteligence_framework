@@ -22,6 +22,4 @@ export async function sendCaseToFigma(_simResult: SimResult): Promise<void> {
   if (!token || !fileId) {
     throw new Error("Missing Figma credentials in .env")
   }
-
-  // No unused variables. Vercel will pass this.
 }
