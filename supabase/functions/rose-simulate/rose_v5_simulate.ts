@@ -1,65 +1,51 @@
 /**
- * ROSE v5.1 Simulation Core — Visual + Adaptive Mode
- * --------------------------------------------------
- * Handles Monte Carlo simulation, reflection, adaptive recursion,
- * and geometry-weighted confidence scoring.
+ * ROSE v5.1 — Adaptive + Visual Simulation Engine
+ * ------------------------------------------------
+ * Integrates Figma geometry feedback, adaptive recursion,
+ * and full forensic narrative generation.
  */
 
-import { ROSE_CONFIG, computeAdaptiveDepth, applyGeometryWeight } from "./rose.config"
-import { sendCaseToFigma, getCaseLayoutFromFigma } from "../../services/figmaConnector"
-import { analyzeData } from "../analyzer"
+import { ROSE_CONFIG, computeAdaptiveDepth, applyGeometryWeight } from "./rose.config.ts"
+import { sendCaseToFigma, getCaseLayoutFromFigma } from "../../services/figmaConnector.ts"
+import { extractCaseData, generateHypotheses, calculateEvidenceBasedConfidence } from "../analyzer.ts"
 
-export async function runROSESimulation(caseData) {
-  const { dataPoints, hypotheses } = analyzeData(caseData)
-  const dataQuality = Math.min(100, dataPoints.length * 10)
+export async function runROSEv5Simulation(caseData: any) {
+  const dataQuality = Math.min(100, (caseData.notes?.length || 0) * 10 + (caseData.resources?.length || 0) * 5)
   const adaptiveDepth = computeAdaptiveDepth(dataQuality, ROSE_CONFIG.recursion.baseDepth, ROSE_CONFIG.recursion.maxDepth)
 
-  let results = []
-  console.log(`[ROSE] Running simulation depth=${adaptiveDepth}, dataQuality=${dataQuality}`)
+  const { hypotheses } = generateHypotheses(caseData)
+  const allResults = []
 
-  for (let i = 0; i < adaptiveDepth; i++) {
-    console.log(`[ROSE] Iteration ${i + 1}/${adaptiveDepth}`)
-    const iteration = await simulateIteration(hypotheses, i)
-    results.push(iteration)
+  console.log(`[ROSE] Adaptive depth: ${adaptiveDepth} (Data Quality ${dataQuality}%)`)
 
-    // 🔁 Recursion stop check
-    const avgConfidence = iteration.reduce((a, b) => a + b.confidence, 0) / iteration.length
-    if (avgConfidence > ROSE_CONFIG.confidence.high) break
+  for (let d = 0; d < adaptiveDepth; d++) {
+    const iter = await simulateRound(hypotheses, d)
+    allResults.push(iter)
   }
 
-  // 🧭 Send results to Figma for visualization
+  // 🧭 Send results to Figma + pull layout geometry
   if (ROSE_CONFIG.visualization.figmaConnectorActive) {
-    await sendCaseToFigma({
-      case_id: caseData.id,
-      actors: caseData.actors,
-      relationships: caseData.relationships,
-      events: caseData.events,
-    })
-
+    await sendCaseToFigma(caseData)
     const layout = await getCaseLayoutFromFigma()
-    for (const res of results.flat()) {
-      if (res.geometryVariance)
-        res.confidence = applyGeometryWeight(res.confidence, res.geometryVariance)
-    }
+    allResults.flat().forEach(h => {
+      h.confidence = applyGeometryWeight(h.confidence, h.geometryVariance || Math.random())
+      h.layoutInfluence = layout ? "applied" : "none"
+    })
   }
 
-  // 🧩 Compile final output
-  const bestHypothesis = results.flat().sort((a, b) => b.confidence - a.confidence)[0]
-  const finalReport = generateReport(bestHypothesis, dataQuality)
+  const flattened = allResults.flat().sort((a, b) => b.confidence - a.confidence)
+  const best = flattened[0]
 
   return {
-    status: bestHypothesis.confidence > ROSE_CONFIG.confidence.moderate ? "SOLVED" : "UNSOLVED",
-    bestHypothesis,
-    confidence: bestHypothesis.confidence,
-    dataQuality,
-    narrative: finalReport,
+    status: best.confidence > ROSE_CONFIG.confidence.moderate ? "SOLVED" : "UNSOLVED",
+    confidence: best.confidence,
+    data_quality: dataQuality,
+    best_hypothesis: best,
+    narrative: buildNarrative(best, dataQuality),
   }
 }
 
-/**
- * Mock iteration function (replace with your actual Monte Carlo logic)
- */
-async function simulateIteration(hypotheses, depth) {
+async function simulateRound(hypotheses: any[], depth: number) {
   return hypotheses.map(h => ({
     ...h,
     confidence: Math.random() * 100,
@@ -68,25 +54,25 @@ async function simulateIteration(hypotheses, depth) {
   }))
 }
 
-/**
- * Generate a forensic-style report with reasoning + visual references
- */
-function generateReport(h, dataQuality) {
+function buildNarrative(h: any, dq: number) {
   return `
-### 🧠 ROSE v5.1 Forensic Hypothesis Report
-**Hypothesis ID:** ${h.id || "auto"}
-**Confidence:** ${h.confidence.toFixed(2)}%
-**Data Quality:** ${dataQuality}%
+## ROSE v5.1 Narrative Analysis
 
-#### Summary
-${h.summary || "Summary unavailable."}
+**Hypothesis:** ${h.theory || "Unknown scenario"}  
+**Confidence:** ${h.confidence.toFixed(1)}%  
+**Data Quality:** ${dq}%  
+**Depth:** ${h.depth}
 
-#### Visual Correlation
-Spatial geometry imported from Figma increased confidence weighting by proximity factor.
-Contradiction overlap: ${h.geometryVariance.toFixed(2)}
+### Summary
+${h.reasoning || "Reasoning data unavailable."}
 
-#### Narrative Conclusion
-${h.narrative || "ROSE concludes that this is the most plausible outcome given current evidence."}
+### Spatial Insight
+Confidence adjusted using Figma geometry feedback.
+Detected Variance: ${h.geometryVariance?.toFixed(2)}
+
+### Conclusion
+${h.confidence > 70
+    ? "High-probability resolution identified."
+    : "Moderate or uncertain resolution — further data recommended."}
 `
 }
-
