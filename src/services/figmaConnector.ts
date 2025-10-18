@@ -15,7 +15,7 @@ interface SimResult {
   relationships: Relationship[]
 }
 
-export async function sendCaseToFigma(simResult: SimResult) {
+export async function sendCaseToFigma(_simResult: SimResult): Promise<void> {
   const token = import.meta.env.VITE_FIGMA_PERSONAL_TOKEN
   const fileId = import.meta.env.VITE_FIGMA_FILE_ID
 
@@ -23,8 +23,5 @@ export async function sendCaseToFigma(simResult: SimResult) {
     throw new Error("Missing Figma credentials in .env")
   }
 
-  const { actors, relationships } = simResult
-
-  // This is where you'd push to Figma.
-  // You may reintroduce axios and FIGMA_BASE when you're ready.
+  // Placeholder for future logic – currently noop
 }
