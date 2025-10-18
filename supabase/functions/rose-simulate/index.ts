@@ -24,7 +24,7 @@ const corsHeaders = {
 const FIGMA_API_KEY = 'figd_nj28KsKCS2jXTi876uOGfUuOx72fVpnGrBwzg9-C';
 
 // Optional: place your Figma file key here
-const FIGMA_FILE_KEY = 'YOUR_FIGMA_FILE_KEY_HERE'; // e.g. 'AbCdEfGh12345XYZ'
+const FIGMA_FILE_KEY = 'rFhwu5kphLEFEYv01PlyP3'; // e.g. 'AbCdEfGh12345XYZ'
 
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') {
